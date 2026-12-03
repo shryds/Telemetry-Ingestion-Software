@@ -1,0 +1,21 @@
+# S = 7402
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.DS_Store
+node_modules/
+frontend/dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+loadtest/results/tmp/
+submission/
+
+# Only the personalised dataset file is tracked
+dataset/*
+!dataset/telemetry_7402.csv
+
+# Kept locally, not committed
+docs/ai_usage.md

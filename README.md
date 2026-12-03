@@ -1,0 +1,85 @@
+S = 7402
+
+# Refrigerated Delivery Cart — Telemetry Ingestion and Fleet API
+
+Ary's Garage software engineering assignment. Cart gateways buffer telemetry in a durable
+local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
+API and React dashboard sit on top.
+
+Status: **Stage 1 (foundation) complete.** Later stages are not yet implemented.
+
+## Personalised parameters
+
+| Parameter | Formula | Value |
+|---|---|---|
+| S | given | 7402 |
+| B (wire bytes/record) | 180 + (S mod 121) | 201 |
+| D (offline hours) | 2 + (S mod 7) | 5 |
+| Offline records | D × 3600 / 10 | 1,800 |
+| Raw offline buffer | records × B | 361,800 bytes |
+
+Verify: `python3 scripts/check_seed.py`
+
+## Prerequisites
+
+- Docker Desktop (Compose v2)
+- Python 3.13 (3.14 is avoided until all pinned wheels support it)
+- Node.js 20+
+
+## Local startup
+
+```bash
+cp .env.example .env
+docker compose up -d --build          # Postgres on host port 5433, API on 8000
+curl localhost:8000/health            # liveness
+curl localhost:8000/ready             # readiness (checks the database)
+```
+
+Postgres is exposed on **5433**, not 5432, to avoid clashing with a locally installed server.
+The API container runs `alembic upgrade head` before starting.
+
+Frontend (dev server proxies `/api/*` to the backend):
+
+```bash
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+## Tests
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/pip install -r backend/requirements-dev.txt
+docker compose up -d db
+cd backend && ../.venv/bin/pytest -q
+```
+
+Tests run against the Compose Postgres instance (`DATABASE_URL` in `.env`).
+
+## Repository layout
+
+```
+backend/     FastAPI app, Alembic migrations, pytest suite
+frontend/    React + Vite dashboard
+simulator/   cart gateway simulator with SQLite outbox   (Stage 5)
+loadtest/    Locust scenarios and raw results            (Stage 9)
+analysis/    dataset analysis scripts and outputs        (Stage 2)
+docs/        assumptions log, AI usage log, design notes
+scripts/     seed check and submission packaging
+dataset/     supplied telemetry; only telemetry_7402.csv is tracked
+```
+
+## Dataset
+
+`dataset/` contains nine per-seed CSV files. Only `telemetry_7402.csv` (matching S) is used and
+committed. It is never modified. SHA-256:
+`bf64246b701176d479d22447c41f85f18ac29a26f5af670f8e7500b99e351ce1`
+
+## Submission naming (7402 prefix)
+
+The assignment requires every submitted filename to begin with `7402`. Python module names
+cannot start with a digit, and tools expect fixed names (`package.json`, `Dockerfile`,
+`docker-compose.yml`, `alembic.ini`). Development therefore uses conventional names, and a
+packaging script (Stage 11) produces `submission/` in which every top-level deliverable is
+prefixed (`7402_report.pdf`, `7402_README.md`, `7402_src.zip`, …). `S = 7402` appears at the top
+of every source and document file whose format allows comments; JSON files and the raw
+dataset cannot carry it.

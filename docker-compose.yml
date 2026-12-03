@@ -1,0 +1,31 @@
+# S = 7402
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cart_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-cartdb}
+    # Host port 5433 avoids clashing with a locally installed Postgres.
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-cart} -d $${POSTGRES_DB:-cartdb}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cart}:${POSTGRES_PASSWORD:-cart_dev_only}@db:5432/${POSTGRES_DB:-cartdb}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
