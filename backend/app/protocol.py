@@ -17,6 +17,8 @@ CLOCK_TOLERANCE = timedelta(minutes=5)
 # A device timestamp before this means the RTC was never set (e.g. 1970 after a cold boot).
 CLOCK_VALID_FROM = datetime(2024, 1, 1, tzinfo=timezone.utc)
 TS_GAP_FACTOR = 3
+# Fleet p99.9 step in the supplied dataset is 0.39 °C; cart 30's sensor fault stepped 34.9 °C.
+SUSPECT_STEP_C = 5.0
 
 CartId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
 # Limits are the sensor's representable range, not the 2–8 °C spec: an implausible but
@@ -118,6 +120,7 @@ class TelemetryEvent(BaseModel):
     fault_codes: list[str] = []
     flags: list[str] = []
     payload_hash: str
+    index: int = Field(exclude=True, description="Position in the request; not persisted")
 
     @property
     def event_id(self) -> str:
@@ -149,6 +152,8 @@ class ParsedBatch(BaseModel):
     events: list[TelemetryEvent]
     # Results decided during parsing (invalid, unsupported, in-batch duplicates and conflicts).
     results: list[EventResult]
+    # Later copies of a seq whose payload differs from the first copy in the same batch.
+    conflicts: list[TelemetryEvent] = []
 
 
 def decode_body(body: bytes, content_encoding: str | None) -> bytes:
@@ -197,27 +202,48 @@ def _from_ms(ms: int) -> datetime:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc)
 
 
-def _clock_flags(events: list[TelemetryEvent], interval_s: int, received_at: datetime) -> None:
-    """Flag clock problems visible inside one batch. Flags never cause rejection."""
-    for e in events:
-        if e.device_ts < CLOCK_VALID_FROM:
-            e.flags.append("clock_unset")
-        elif e.device_ts > received_at + CLOCK_TOLERANCE:
-            e.flags.append("clock_ahead")
-        if e.clock_offset_ms is not None and abs(e.clock_offset_ms) > CLOCK_TOLERANCE.total_seconds() * 1000:
-            e.flags.append("clock_skew")
+def _clock_flags(e: TelemetryEvent, received_at: datetime) -> list[str]:
+    if e.device_ts < CLOCK_VALID_FROM:
+        flags = ["clock_unset"]
+    elif e.device_ts > received_at + CLOCK_TOLERANCE:
+        flags = ["clock_ahead"]
+    else:
+        flags = []
+    if e.clock_offset_ms is not None and abs(e.clock_offset_ms) > CLOCK_TOLERANCE.total_seconds() * 1000:
+        flags.append("clock_skew")
+    return flags
 
+
+def pair_flags(prev_seq: int, prev_boot: int, prev_ts: datetime, prev_temp: float | None,
+               cur: TelemetryEvent, interval_s: int) -> list[str]:
+    """Flags for an event relative to the nearest earlier event of the same stream.
+
+    Used inside a batch and, by ingestion, against the last stored event before the batch.
+    Flags never cause rejection.
+    """
+    if cur.boot != prev_boot:
+        return []  # a reboot legitimately breaks timestamp continuity
+    dt = (cur.device_ts - prev_ts).total_seconds()
+    if dt < 0:
+        return ["ts_regression"]
+    flags = []
+    if cur.seq == prev_seq + 1 and dt > TS_GAP_FACTOR * interval_s:
+        # Consecutive sequence numbers prove no sample was lost, so a large time gap is a
+        # clock jump or a sampling pause (cart 36 in the supplied dataset).
+        flags.append("ts_gap")
+    if (cur.seq == prev_seq + 1 and dt <= TS_GAP_FACTOR * interval_s
+            and prev_temp is not None and cur.cabin_temp_c is not None
+            and abs(cur.cabin_temp_c - prev_temp) > SUSPECT_STEP_C):
+        flags.append("suspect_step")
+    return flags
+
+
+def _batch_flags(events: list[TelemetryEvent], interval_s: int, received_at: datetime) -> None:
+    for e in events:
+        e.flags.extend(_clock_flags(e, received_at))
     ordered = sorted(events, key=lambda e: e.seq)
     for prev, cur in zip(ordered, ordered[1:]):
-        if cur.boot != prev.boot:
-            continue  # a reboot legitimately breaks timestamp continuity
-        dt = (cur.device_ts - prev.device_ts).total_seconds()
-        if dt < 0:
-            cur.flags.append("ts_regression")
-        elif cur.seq == prev.seq + 1 and dt > TS_GAP_FACTOR * interval_s:
-            # Consecutive sequence numbers prove no sample was lost, so a large time gap is a
-            # clock jump or a sampling pause (cart 36 in the supplied dataset).
-            cur.flags.append("ts_gap")
+        cur.flags.extend(pair_flags(prev.seq, prev.boot, prev.device_ts, prev.cabin_temp_c, cur, interval_s))
 
 
 def parse_batch(body: bytes, received_at: datetime) -> ParsedBatch:
@@ -230,6 +256,7 @@ def parse_batch(body: bytes, received_at: datetime) -> ParsedBatch:
     offset_ms = _epoch_ms(received_at) - envelope.sent_at if envelope.sent_at is not None else None
     results: list[EventResult] = []
     events: list[TelemetryEvent] = []
+    conflicts: list[TelemetryEvent] = []
     seen: dict[int, str] = {}
 
     for index, raw in enumerate(envelope.events):
@@ -248,20 +275,22 @@ def parse_batch(body: bytes, received_at: datetime) -> ParsedBatch:
             continue
 
         digest = payload_hash(wire)
+        event = TelemetryEvent(
+            **wire.model_dump(exclude={"ts"}), cart_id=envelope.cart_id, stream_id=envelope.stream_id,
+            device_ts=_from_ms(wire.ts), received_at=received_at, clock_offset_ms=offset_ms,
+            payload_hash=digest, index=index,
+        )
         if wire.seq in seen:
             status = EventStatus.DUPLICATE if seen[wire.seq] == digest else EventStatus.CONFLICT
+            if status is EventStatus.CONFLICT:
+                conflicts.append(event)
             results.append(EventResult(index=index, seq=wire.seq, status=status, detail="repeated within batch"))
             continue
         seen[wire.seq] = digest
+        events.append(event)
 
-        data = wire.model_dump(exclude={"ts"})
-        events.append(TelemetryEvent(
-            **data, cart_id=envelope.cart_id, stream_id=envelope.stream_id,
-            device_ts=_from_ms(wire.ts), received_at=received_at, clock_offset_ms=offset_ms, payload_hash=digest,
-        ))
-
-    _clock_flags(events, envelope.sample_interval_s, received_at)
-    return ParsedBatch(envelope=envelope, events=events, results=results)
+    _batch_flags(events, envelope.sample_interval_s, received_at)
+    return ParsedBatch(envelope=envelope, events=events, results=results, conflicts=conflicts)
 
 
 def encode_batch(envelope: dict, compress: bool = True) -> tuple[bytes, dict[str, str]]:

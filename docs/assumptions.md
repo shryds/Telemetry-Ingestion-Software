@@ -25,3 +25,7 @@ S = 7402
 | A19 | 3 | Clock problems are flagged, never rejected; tolerance 5 min; RTC considered unset before 2024-01-01. | Cold-chain data is more valuable with a wrong clock than missing. | Open |
 | A20 | 3 | Normal upload every 60 s (6 records), backlog drained in batches of up to 500. | Per-record wire cost is 4–5× B when sending one record per request; at 6 per request v2+gzip is ≈192 B, close to B. | Open |
 | A21 | 3 | TLS handshake ≈5 KB full / ≈0.6 KB resumed; TLS 1.3 record overhead 22 B; TCP/IP 40 B per 1,400 B segment. | Protocol constants and typical certificate sizes; no TLS endpoint measured locally. | Estimate |
+| A22 | 4 | Latest cart state advances on higher seq within a stream, or later device_ts across streams. | seq is the device's own ordering and independent of clock faults; across a storage reset only time can order streams. | Open |
+| A23 | 4 | `last_received_at` (last contact) updates on any valid request, including all-duplicate or all-invalid batches. | A cart that is replaying or sending bad data is still connected. | Open |
+| A24 | 4 | Production partitions `telemetry` daily by `device_ts`, keeping ≈14 days hot in Postgres and archiving to S3 Parquet. | Measured 335 B/row → 5.8 GB/day at 2,000 carts; partitioning by received_at would break retry dedup across midnight. | Design only |
+| A25 | 4 | Conflicts between payloads with different device_ts are not detected once partitioned. | Outbox resends stored bytes, so a retry never changes device_ts. | Accepted trade-off |

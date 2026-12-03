@@ -6,8 +6,8 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–3 complete** (foundation, dataset analysis, telemetry protocol). The ingestion
-endpoint and later stages are not yet implemented.
+Status: **Stages 1–4 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+ingestion). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -54,7 +54,8 @@ docker compose up -d db
 cd backend && ../.venv/bin/pytest -q
 ```
 
-Tests run against the Compose Postgres instance (`DATABASE_URL` in `.env`).
+Tests use a separate database, `cartdb_test`, on the Compose Postgres instance. It is created and
+migrated automatically and truncated between tests, so development data is never touched.
 
 ## Dataset analysis
 
@@ -75,6 +76,18 @@ Measure wire size against B = 201 bytes:
 ```bash
 cd backend && ../.venv/bin/python -m tools.wire_size   # writes docs/measurements/wire_size.json
 ```
+
+## Ingestion
+
+```bash
+curl -X POST localhost:8000/v1/telemetry -H 'Content-Type: application/json' -d '{
+  "cart_id": "cart-demo", "stream_id": "6f1c2d3e-4b5a-4c6d-8e7f-901a2b3c4d5e",
+  "events": [{"schema_version": 1, "seq": 1, "boot": 1, "ts": 1764936000000,
+              "cabin_temp_c": 4.9, "door_open": false, "compressor_on": true, "soc_pct": 97.5}]}'
+```
+
+Send it twice: the second response says `duplicate`. Design and guarantees:
+[`docs/database.md`](docs/database.md).
 
 ## Repository layout
 

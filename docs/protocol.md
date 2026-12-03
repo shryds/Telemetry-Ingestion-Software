@@ -2,9 +2,9 @@ S = 7402
 
 # Device-to-cloud telemetry protocol
 
-Implementation: `backend/app/protocol.py`. Tests: `backend/tests/test_protocol.py`.
-The HTTP endpoint that uses it, `POST /v1/telemetry`, is added in Stage 4 together with
-persistence, because an acknowledgement must not be sent before data is durably stored.
+Implementation: `backend/app/protocol.py` (validation) and `backend/app/ingest.py`
+(`POST /v1/telemetry`, persistence). Tests: `backend/tests/test_protocol.py`,
+`backend/tests/test_ingest.py`. Storage design: [`database.md`](database.md).
 
 ## Transport
 
@@ -95,7 +95,7 @@ the device decides what to do with each event from its own status:
 |---|---|---|
 | `stored` | Newly and durably stored | Delete from outbox |
 | `duplicate` | Already stored with an identical payload | Delete from outbox |
-| `conflict` | Already stored with a **different** payload under the same identity. The server keeps the first version and records the conflict. | Move to local dead-letter table and raise an alert. Do not retry. |
+| `conflict` | Already stored with a **different** payload under the same identity. The server keeps the first version and writes the incoming one to `ingest_conflicts`. | Move to local dead-letter table and raise an alert. Do not retry. |
 | `invalid` | Fails validation, so it can never succeed | Move to dead-letter table |
 | `unsupported_version` | Server does not know this `schema_version` yet | **Keep** and retry later with backoff |
 
@@ -104,7 +104,7 @@ Rules:
   result says `stored`, `duplicate`, `conflict` or `invalid`. Anything else keeps the event in
   the outbox: a timeout, a lost response, a 5xx, a 429, or an event missing from the results.
 - **No 200 before commit.** The server returns 200 only after the database transaction has
-  committed (Stage 4).
+  committed. Any database error rolls the whole batch back and returns 503.
 - **Duplicates come from lost acknowledgements.** If an ack is lost, the device sends the
   same events again, and the server answers `duplicate`.
 - **The guarantee is at-least-once delivery plus idempotent storage.** Each event is stored
@@ -121,10 +121,10 @@ therefore a `duplicate`, not a `conflict`. The same applies to `5` vs `5.0` and 
 | Unsupported schema version | That event gets `unsupported_version` and stays in the outbox. Other events in the batch are processed. |
 | Missing optional field (v2) | Stored as null. |
 | Missing required field, wrong type, out of the sensor's range | `invalid` for that event only. |
-| Implausible but possible value (e.g. 44 °C cabin) | **Accepted.** Quality flags are added after storage (Stage 4). The protocol never discards a possibly-real cold-chain reading. |
+| Implausible but possible value (e.g. 44 °C cabin) | **Accepted.** Stored with quality flags (e.g. `suspect_step`). The protocol never discards a possibly-real cold-chain reading. |
 | Partial batch failure | Valid events are stored. Each failure is reported by `index` and `seq`. |
 | Same `seq` twice in one batch | The first is processed. A later identical copy is `duplicate`, a differing one is `conflict`. |
-| Replayed batch | Every event comes back `duplicate`. Nothing is stored twice (Stage 4). |
+| Replayed batch | Every event comes back `duplicate`. Nothing is stored twice. |
 | Device clock wrong | Never rejected. The event is stored with flags (below), and the server also records its own `received_at`. |
 | Device restart | `boot` goes up and `seq` keeps counting. A timestamp jump across a reboot is not flagged. |
 | Gateway storage wiped | New `stream_id`, `seq` starts at 1, no collision. |
@@ -146,9 +146,12 @@ check. Flags are recorded, never used to reject:
 | `clock_skew` | \|offset\| > 5 min |
 | `ts_regression` | `ts` goes backwards while `seq` goes forward, same boot |
 | `ts_gap` | Consecutive `seq` but a `ts` gap > 3 × interval, same boot (the cart 36 pattern) |
+| `suspect_step` | Consecutive `seq`, ≤ 3 × interval apart, cabin temperature changes > 5 °C (the cart 30 pattern) |
 
-These flags are computed within a batch. Comparing against the previous batch needs stored
-state and is added in Stage 4.
+The last three compare each event with the nearest earlier event of the same stream: within the
+batch, and for the first event of a batch, with the last stored event before it. An event that
+arrives out of order is compared with its stored predecessor, but events already stored after it
+are not re-flagged.
 
 ## Example
 
@@ -174,9 +177,7 @@ Request:
 }
 ```
 
-Response (`200`). The `invalid` and `unsupported_version` results below are what
-`parse_batch` produces today for this request. The two `stored` results are the
-contract Stage 4 will fulfil once the events are committed:
+Response (`200`):
 
 ```json
 {
@@ -203,7 +204,8 @@ unless the code is a 4xx that can't succeed on retry:
 | 413 | Body or decompressed body over 1 MB | Split the batch and resend |
 | 415 | Unsupported `Content-Encoding` | Fix the client; alert |
 | 422 | Invalid envelope or malformed JSON | Do not retry the same bytes; alert |
-| 429 / 503 | Overloaded, or database unavailable (Stage 4) | Retry with exponential backoff and jitter |
+| 503 | Database unavailable or transaction failed; nothing stored. Sent with `Retry-After: 5`. | Retry with exponential backoff and jitter |
+| 429 | Rate limited (load balancer or proxy in production; not emitted by the app) | Same as 503 |
 
 ## Wire size vs B = 201 bytes
 

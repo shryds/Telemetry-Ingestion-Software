@@ -212,3 +212,14 @@ def test_decode_body_limits(body, encoding, code):
     with pytest.raises(BatchError) as exc:
         decode_body(body, encoding)
     assert exc.value.status_code == code
+
+
+def test_temperature_step_between_consecutive_samples_is_flagged():
+    # Mirrors cart 30: 3.64 -> 38.51 °C in one 10 s sample with the door closed.
+    p = parse(batch([v1(1, 0, cabin_temp_c=3.64), v1(2, 10, cabin_temp_c=38.51), v1(3, 20, cabin_temp_c=38.67)]))
+    assert [e.flags for e in p.events] == [[], ["suspect_step"], []]
+
+
+def test_temperature_step_across_a_seq_gap_is_not_flagged():
+    p = parse(batch([v1(1, -600, cabin_temp_c=3.6), v1(50, -110, cabin_temp_c=12.0)]))
+    assert all(e.flags == [] for e in p.events)

@@ -1,0 +1,155 @@
+# S = 7402
+"""Telemetry ingestion: POST /v1/telemetry.
+
+Guarantee: a 200 response is sent only after the batch's transaction has committed. Every event
+reported as stored or duplicate is durably in PostgreSQL at that point. Retries are safe because
+the event identity (cart_id, stream_id, seq) is the primary key.
+"""
+import logging
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Header, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
+from .db import SessionLocal
+from .models import Cart, IngestConflict, Telemetry
+from .protocol import (
+    BatchAck, BatchError, EventResult, EventStatus, ParsedBatch, TelemetryEvent, decode_body, pair_flags, parse_batch,
+)
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+LATEST_COLUMNS = ("latest_stream_id", "latest_seq", "latest_device_ts", "latest_received_at",
+                  "cabin_temp_c", "door_open", "compressor_on", "soc_pct", "latest_flags")
+
+
+def _flag_against_stored_predecessor(session: Session, events: list[TelemetryEvent], interval_s: int) -> None:
+    """Apply neighbour checks across the batch boundary, using the last stored event before the batch."""
+    first = events[0]
+    prev = session.execute(
+        select(Telemetry.seq, Telemetry.boot, Telemetry.device_ts, Telemetry.cabin_temp_c)
+        .where(Telemetry.cart_id == first.cart_id, Telemetry.stream_id == first.stream_id, Telemetry.seq < first.seq)
+        .order_by(Telemetry.seq.desc()).limit(1)
+    ).first()
+    if prev:
+        for flag in pair_flags(prev.seq, prev.boot, prev.device_ts, prev.cabin_temp_c, first, interval_s):
+            if flag not in first.flags:
+                first.flags.append(flag)
+
+
+def update_cart_state(session: Session, cart_id: str, received_at: datetime, newest: TelemetryEvent | None) -> None:
+    """Record contact and, if `newest` is newer than the stored latest reading, advance it.
+
+    Runs as one INSERT .. ON CONFLICT DO UPDATE, so concurrent batches for the same cart serialise
+    on the row lock and each sees the other's committed state. Newer means: same stream and higher
+    seq, or (after a gateway storage reset) a different stream and a later device timestamp.
+    A replayed old batch therefore never moves the latest reading backwards.
+    """
+    latest = dict.fromkeys(LATEST_COLUMNS)
+    if newest:
+        latest |= {"latest_stream_id": newest.stream_id, "latest_seq": newest.seq,
+                   "latest_device_ts": newest.device_ts, "latest_received_at": newest.received_at,
+                   "cabin_temp_c": newest.cabin_temp_c, "door_open": newest.door_open,
+                   "compressor_on": newest.compressor_on, "soc_pct": newest.soc_pct, "latest_flags": newest.flags}
+
+    stmt = insert(Cart).values(cart_id=cart_id, first_seen_at=received_at, last_received_at=received_at, **latest)
+    new = stmt.excluded
+    is_newer = and_(new.latest_seq.is_not(None), or_(
+        Cart.latest_seq.is_(None),
+        and_(Cart.latest_stream_id == new.latest_stream_id, new.latest_seq > Cart.latest_seq),
+        and_(Cart.latest_stream_id != new.latest_stream_id, new.latest_device_ts > Cart.latest_device_ts),
+    ))
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[Cart.cart_id],
+        set_={"last_received_at": func.greatest(Cart.last_received_at, new.last_received_at),
+              **{c: case((is_newer, new[c]), else_=getattr(Cart, c)) for c in LATEST_COLUMNS}},
+    )
+    session.execute(stmt)
+
+
+def store_batch(session: Session, parsed: ParsedBatch) -> list[EventResult]:
+    """Persist a parsed batch inside the caller's transaction and return one result per event."""
+    env = parsed.envelope
+    results = list(parsed.results)
+    # Insert in seq order: two concurrent batches with overlapping events then acquire their
+    # key locks in the same order and cannot deadlock against each other.
+    events = sorted(parsed.events, key=lambda e: e.seq)
+    stored: set[int] = set()
+    conflicts: list[tuple[TelemetryEvent, str | None]] = [(e, None) for e in parsed.conflicts]
+
+    if events:
+        _flag_against_stored_predecessor(session, events, env.sample_interval_s)
+        # ON CONFLICT DO NOTHING: if another transaction is inserting the same key, Postgres waits
+        # for it to commit or abort, so exactly one request ever stores a given event.
+        stored = set(session.scalars(
+            insert(Telemetry).values([e.model_dump() for e in events])
+            .on_conflict_do_nothing(index_elements=["cart_id", "stream_id", "seq"])
+            .returning(Telemetry.seq)
+        ))
+        skipped = [e for e in events if e.seq not in stored]
+        existing = {}
+        if skipped:
+            existing = dict(session.execute(
+                select(Telemetry.seq, Telemetry.payload_hash).where(
+                    Telemetry.cart_id == env.cart_id, Telemetry.stream_id == env.stream_id,
+                    Telemetry.seq.in_([e.seq for e in skipped]))
+            ).all())
+        for e in events:
+            if e.seq in stored:
+                status = EventStatus.STORED
+            elif existing.get(e.seq) == e.payload_hash:
+                status = EventStatus.DUPLICATE
+            else:
+                status = EventStatus.CONFLICT
+                conflicts.append((e, existing.get(e.seq)))
+            results.append(EventResult(index=e.index, seq=e.seq, status=status))
+
+    if conflicts:
+        session.execute(insert(IngestConflict).values([
+            {"cart_id": e.cart_id, "stream_id": e.stream_id, "seq": e.seq, "stored_hash": stored_hash,
+             "incoming_hash": e.payload_hash, "incoming": e.model_dump(mode="json")}
+            for e, stored_hash in conflicts]))
+        log.warning("ingest conflicts cart=%s stream=%s seqs=%s", env.cart_id, env.stream_id, [e.seq for e, _ in conflicts])
+
+    newest = max((e for e in events if e.seq in stored), key=lambda e: e.seq, default=None)
+    update_cart_state(session, env.cart_id, events[0].received_at if events else datetime.now(timezone.utc), newest)
+    return sorted(results, key=lambda r: r.index)
+
+
+async def _raw_body(request: Request) -> bytes:
+    return await request.body()
+
+
+def get_session():
+    with SessionLocal() as session:
+        yield session
+
+
+@router.post("/v1/telemetry", response_model=BatchAck, response_model_exclude_none=True,
+             responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {"description": "Storage unavailable; nothing stored, retry"}})
+def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Header(None),
+           session: Session = Depends(get_session)):
+    received_at = datetime.now(timezone.utc)
+    try:
+        parsed = parse_batch(decode_body(body, content_encoding), received_at)
+    except BatchError as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+    try:
+        with session.begin():
+            results = store_batch(session, parsed)
+    except DBAPIError:
+        # The transaction rolled back, so nothing from this batch is stored. 503 tells the
+        # device to keep every event and retry; retrying is safe because ingest is idempotent.
+        log.exception("ingest failed cart=%s", parsed.envelope.cart_id)
+        return JSONResponse({"detail": "storage unavailable, retry later"}, status_code=503,
+                            headers={"Retry-After": "5"})
+
+    # Reached only after commit.
+    return BatchAck(cart_id=parsed.envelope.cart_id, stream_id=parsed.envelope.stream_id,
+                    received_at=received_at, results=results)
