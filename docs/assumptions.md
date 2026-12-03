@@ -42,3 +42,5 @@ S = 7402
 | A36 | 7 | Dashboard polls (10–15 s; 1 s engineering view) instead of pushing. | Few operators, 2,000 carts; simpler and stateless. | Open |
 | A37 | 7 | Fault injection lives in a separate simulator control service, never in the production API. | Link drops and request replays must not be reachable in production. | Fixed |
 | A38 | 7 | In-process ingestion metrics are acceptable for the prototype. | Production exports to a metrics system (Stage 9/10). | Open |
+| A39 | 8 | SIGKILL of the gateway and API stands in for crashes; power loss relies on SQLite `synchronous=FULL` and was not tested on real flash. | No hardware available. | Open |
+| A40 | 8 | Logs go to stdout as JSON; collection (CloudWatch) is the platform's job. | Twelve-factor; no log shipping in the app. | Fixed |

@@ -6,8 +6,8 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–7 complete** (foundation, dataset analysis, telemetry protocol, idempotent
-ingestion, durable device outbox and simulator, fleet API, dashboard). Later stages are not yet implemented.
+Status: **Stages 1–8 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+ingestion, durable device outbox and simulator, fleet API, dashboard, end-to-end reliability tests). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -53,6 +53,13 @@ python3.13 -m venv .venv
 docker compose up -d db
 cd backend && ../.venv/bin/pytest -q
 cd .. && .venv/bin/pytest -q simulator/tests
+```
+
+End-to-end reliability suite (real API and gateway processes, SIGKILLs, database outage, commit
+failure; ~60 s, database `cartdb_e2e`). Scenarios and guarantees: [`docs/reliability.md`](docs/reliability.md).
+
+```bash
+.venv/bin/pytest -q e2e
 ```
 
 Tests use a separate database, `cartdb_test`, on the Compose Postgres instance. It is created and

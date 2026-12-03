@@ -13,6 +13,7 @@ frontend/dist/
 loadtest/results/tmp/
 submission/
 .demo/
+e2e/.api.log
 
 # Only the personalised dataset file is tracked
 dataset/*
