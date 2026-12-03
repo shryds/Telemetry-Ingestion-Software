@@ -81,3 +81,23 @@ class IngestConflict(Base):
     incoming: Mapped[dict] = mapped_column(JSONB)
 
     __table_args__ = (Index("ix_ingest_conflicts_event", "cart_id", "stream_id", "seq"),)
+
+
+class Delivery(Base):
+    """A delivery is a cart plus a time window; its temperature record is the cart's telemetry
+    with device_ts inside [started_at, ended_at). `synthetic` marks demonstration data."""
+
+    __tablename__ = "deliveries"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    cart_id: Mapped[str] = mapped_column(String(32))
+    reference: Mapped[str] = mapped_column(String(64))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    synthetic: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_deliveries_cart_started", "cart_id", "started_at"),
+        Index("uq_deliveries_reference", "reference", unique=True),
+    )

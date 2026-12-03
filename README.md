@@ -6,8 +6,8 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–5 complete** (foundation, dataset analysis, telemetry protocol, idempotent
-ingestion, durable device outbox and simulator). Later stages are not yet implemented.
+Status: **Stages 1–6 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+ingestion, durable device outbox and simulator, fleet API). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -101,6 +101,17 @@ docker compose up -d
 
 The demo writes `docs/measurements/outage_demo.json`. Design, buffer sizing and measured disk
 use: [`docs/outbox.md`](docs/outbox.md).
+
+## Fleet API
+
+```bash
+.venv/bin/python -m simulator.load_dataset      # replay all 40 dataset carts + 160 SYNTHETIC deliveries (~1 min, rerun-safe)
+curl -s localhost:8000/v1/fleet/overview
+open http://localhost:8000/docs                 # interactive OpenAPI
+```
+
+Endpoint guide, status rules and verdicts: [`docs/api.md`](docs/api.md). Spec:
+[`docs/openapi.json`](docs/openapi.json) (regenerate: `cd backend && ../.venv/bin/python -m tools.export_openapi`).
 
 ## Repository layout
 

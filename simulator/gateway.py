@@ -43,7 +43,7 @@ def run(args) -> dict:
     source = build_source(args, outbox)
     link = Link(up=not args.offline)
     uploader = Uploader(outbox, args.cart_id, args.url, link=link, batch_size=args.batch_size,
-                        drop_ack_prob=args.drop_ack_prob)
+                        upload_interval_s=args.upload_interval_s, drop_ack_prob=args.drop_ack_prob)
     stop = {"flag": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(flag=True))
 
@@ -98,6 +98,7 @@ def parse_args(argv=None):
     p.add_argument("--until-drained", action="store_true")
     p.add_argument("--drain-timeout-s", type=float, default=3600, help="simulated seconds")
     p.add_argument("--batch-size", type=int, default=500)
+    p.add_argument("--upload-interval-s", type=float, default=60, help="simulated seconds between normal uploads")
     p.add_argument("--capacity", type=int, default=8_640)
     p.add_argument("--drop-ack-prob", type=float, default=0.0, help="simulate lost acknowledgements")
     p.add_argument("--log-level", default="WARNING")

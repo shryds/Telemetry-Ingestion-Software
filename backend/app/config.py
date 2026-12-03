@@ -12,5 +12,14 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://cart:cart_dev_only@localhost:5433/cartdb"
 
+    # Connectivity is judged on server receipt time. Carts upload every 60 s (A20), so 3 missed
+    # uploads = delayed; 15 min without contact = offline.
+    online_within_s: int = 180
+    offline_after_s: int = 900
+    low_battery_pct: float = 20.0
+    critical_battery_pct: float = 10.0
+    spec_min_c: float = 2.0
+    spec_max_c: float = 8.0
+
 
 settings = Settings()

@@ -33,3 +33,9 @@ S = 7402
 | A27 | 5 | SQLite WAL with synchronous=FULL; WAL capped at 256 pages / 1 MiB. | Durable on power loss once append returns; default WAL grew to 4.4 MB in the first measured run. | Open |
 | A28 | 5 | Backoff: full jitter, base 2 s, cap 300 s; backlog drained at one 500-event batch per 5 s. | Spreads fleet-wide reconnects; a 5 h backlog drains in ~15 s per cart. | Open — validated under load in Stage 9 |
 | A29 | 5 | `sent_at` omitted in accelerated runs. | The device clock is simulated, so a computed offset would be meaningless. | Open |
+| A30 | 6 | Connectivity from server receipt time: online ≤ 180 s, delayed ≤ 15 min, offline beyond. | Device clocks can be wrong; 180 s = 3 missed 60 s uploads. | Open |
+| A31 | 6 | Low battery < 20 %, critical < 10 %. | Common operational thresholds; no client figure supplied. | Open — confirm with client |
+| A32 | 6 | A delivery is (cart_id, started_at, ended_at) on device time; created by a dispatch system. | Dataset has no delivery IDs; device time is when goods experienced the temperature. | Open |
+| A33 | 6 | Delivery verdict: credible excursion → excursion; coverage < 90 %, stuck sensor, null readings or suspect-only excursions → unverifiable. | A record that cannot prove the temperature should not claim "in range". | Open — confirm with client |
+| A34 | 6 | Excursion classification uses 12 h of context either side of the query window. | A window inside cart 30's fault was otherwise reported as a credible breach. | Open |
+| A35 | 6 | All 160 demo deliveries (SYN-*) are synthetic and flagged synthetic=true. | No delivery data was supplied. | Fixed |

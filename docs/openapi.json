@@ -1,0 +1,2265 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cart telemetry platform",
+    "description": "S = 7402. Refrigerated delivery cart telemetry ingestion and fleet API. Guide: docs/api.md; protocol: docs/protocol.md.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/telemetry": {
+      "post": {
+        "summary": "Ingest",
+        "operationId": "ingest_v1_telemetry_post",
+        "parameters": [
+          {
+            "name": "content-encoding",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Content-Encoding"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchAck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "413": {
+            "description": "Content Too Large"
+          },
+          "415": {
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "description": "Storage unavailable; nothing stored, retry"
+          }
+        }
+      }
+    },
+    "/v1/fleet/overview": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Fleet Overview",
+        "operationId": "fleet_overview_v1_fleet_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carts": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "List Carts",
+        "operationId": "list_carts_v1_carts_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "cart_id substring",
+              "title": "Q"
+            },
+            "description": "cart_id substring"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "online",
+                    "delayed",
+                    "offline"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "temp_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "in_range",
+                    "out_of_range",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Temp Status"
+            }
+          },
+          {
+            "name": "battery",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ok",
+                    "low",
+                    "critical",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Battery"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "cart_id",
+                "last_received_at",
+                "cabin_temp_c",
+                "soc_pct"
+              ],
+              "type": "string",
+              "default": "cart_id",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc",
+              "title": "Order"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carts/{cart_id}": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Cart Detail",
+        "operationId": "cart_detail_v1_carts__cart_id__get",
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cart Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carts/{cart_id}/latest": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Latest Telemetry",
+        "operationId": "latest_telemetry_v1_carts__cart_id__latest_get",
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cart Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryPoint"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carts/{cart_id}/telemetry": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Telemetry History",
+        "operationId": "telemetry_history_v1_carts__cart_id__telemetry_get",
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cart Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "time_field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "device_ts",
+                "received_at"
+              ],
+              "type": "string",
+              "description": "filter and order by the cart's clock or the server's",
+              "default": "device_ts",
+              "title": "Time Field"
+            },
+            "description": "filter and order by the cart's clock or the server's"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 1000,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carts/{cart_id}/telemetry/series": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Telemetry Series",
+        "description": "Downsampled history for charts, by device time.",
+        "operationId": "telemetry_series_v1_carts__cart_id__telemetry_series_get",
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cart Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "bucket_s",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 86400,
+              "minimum": 10,
+              "default": 60,
+              "title": "Bucket S"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SeriesBucket"
+                  },
+                  "title": "Response Telemetry Series V1 Carts  Cart Id  Telemetry Series Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/carts/{cart_id}/excursions": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Cart Excursions",
+        "operationId": "cart_excursions_v1_carts__cart_id__excursions_get",
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cart Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "classification",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "credible",
+                    "suspect"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Classification"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Excursion"
+                  },
+                  "title": "Response Cart Excursions V1 Carts  Cart Id  Excursions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fleet/connectivity": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Fleet Connectivity",
+        "description": "Counts per status, and every cart that is not online.",
+        "operationId": "fleet_connectivity_v1_fleet_connectivity_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fleet/battery": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Fleet Battery",
+        "description": "Counts per battery level, and every cart that is not ok.",
+        "operationId": "fleet_battery_v1_fleet_battery_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deliveries": {
+      "post": {
+        "tags": [
+          "deliveries"
+        ],
+        "summary": "Create Delivery",
+        "operationId": "create_delivery_v1_deliveries_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "deliveries"
+        ],
+        "summary": "List Deliveries",
+        "operationId": "list_deliveries_v1_deliveries_get",
+        "parameters": [
+          {
+            "name": "cart_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cart Id"
+            }
+          },
+          {
+            "name": "synthetic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Synthetic"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deliveries/{delivery_id}": {
+      "patch": {
+        "tags": [
+          "deliveries"
+        ],
+        "summary": "Close Delivery",
+        "operationId": "close_delivery_v1_deliveries__delivery_id__patch",
+        "parameters": [
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Delivery Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryClose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "deliveries"
+        ],
+        "summary": "Get Delivery",
+        "operationId": "get_delivery_v1_deliveries__delivery_id__get",
+        "parameters": [
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Delivery Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deliveries/{delivery_id}/temperature-record": {
+      "get": {
+        "tags": [
+          "deliveries"
+        ],
+        "summary": "Temperature Record",
+        "description": "Cold-chain record for one delivery. An open delivery is evaluated up to the cart's latest reading.",
+        "operationId": "temperature_record_v1_deliveries__delivery_id__temperature_record_get",
+        "parameters": [
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Delivery Id"
+            }
+          },
+          {
+            "name": "include_readings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Readings"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemperatureRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Liveness: the process is up. Does not touch the database.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Ready",
+        "description": "Readiness: the database accepts queries.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BatchAck": {
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "title": "Cart Id"
+          },
+          "stream_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stream Id"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EventResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cart_id",
+          "stream_id",
+          "received_at",
+          "results"
+        ],
+        "title": "BatchAck"
+      },
+      "Battery": {
+        "properties": {
+          "soc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soc Pct"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "low",
+              "critical",
+              "unknown"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "soc_pct",
+          "level"
+        ],
+        "title": "Battery"
+      },
+      "BatteryDetail": {
+        "properties": {
+          "soc_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soc Pct"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "low",
+              "critical",
+              "unknown"
+            ],
+            "title": "Level"
+          },
+          "drain_pct_per_h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drain Pct Per H"
+          },
+          "hours_to_empty": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours To Empty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "soc_pct",
+          "level",
+          "drain_pct_per_h",
+          "hours_to_empty"
+        ],
+        "title": "BatteryDetail"
+      },
+      "CartDetail": {
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "title": "Cart Id"
+          },
+          "connectivity": {
+            "$ref": "#/components/schemas/Connectivity"
+          },
+          "cabin_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp C"
+          },
+          "temp_status": {
+            "type": "string",
+            "enum": [
+              "in_range",
+              "out_of_range",
+              "unknown"
+            ],
+            "title": "Temp Status"
+          },
+          "door_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Door Open"
+          },
+          "compressor_on": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compressor On"
+          },
+          "battery": {
+            "$ref": "#/components/schemas/BatteryDetail"
+          },
+          "latest_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Latest Flags"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "latest_stream_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Stream Id"
+          },
+          "latest_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Seq"
+          },
+          "sensor": {
+            "$ref": "#/components/schemas/SensorHealth"
+          },
+          "current_excursion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Excursion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "cart_id",
+          "connectivity",
+          "cabin_temp_c",
+          "temp_status",
+          "door_open",
+          "compressor_on",
+          "battery",
+          "latest_flags",
+          "first_seen_at",
+          "latest_stream_id",
+          "latest_seq",
+          "sensor",
+          "current_excursion"
+        ],
+        "title": "CartDetail"
+      },
+      "CartPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CartSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "CartPage"
+      },
+      "CartSummary": {
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "title": "Cart Id"
+          },
+          "connectivity": {
+            "$ref": "#/components/schemas/Connectivity"
+          },
+          "cabin_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp C"
+          },
+          "temp_status": {
+            "type": "string",
+            "enum": [
+              "in_range",
+              "out_of_range",
+              "unknown"
+            ],
+            "title": "Temp Status"
+          },
+          "door_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Door Open"
+          },
+          "compressor_on": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compressor On"
+          },
+          "battery": {
+            "$ref": "#/components/schemas/Battery"
+          },
+          "latest_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Latest Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cart_id",
+          "connectivity",
+          "cabin_temp_c",
+          "temp_status",
+          "door_open",
+          "compressor_on",
+          "battery",
+          "latest_flags"
+        ],
+        "title": "CartSummary"
+      },
+      "Connectivity": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "online",
+              "delayed",
+              "offline"
+            ],
+            "title": "Status"
+          },
+          "last_received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Received At"
+          },
+          "seconds_since_contact": {
+            "type": "integer",
+            "title": "Seconds Since Contact"
+          },
+          "latest_event_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Event At"
+          },
+          "data_lag_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Lag S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "last_received_at",
+          "seconds_since_contact",
+          "latest_event_at",
+          "data_lag_s"
+        ],
+        "title": "Connectivity"
+      },
+      "DeliveryClose": {
+        "properties": {
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ended_at"
+        ],
+        "title": "DeliveryClose"
+      },
+      "DeliveryCreate": {
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Cart Id"
+          },
+          "reference": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Reference"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "cart_id",
+          "reference",
+          "started_at"
+        ],
+        "title": "DeliveryCreate"
+      },
+      "DeliveryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "cart_id": {
+            "type": "string",
+            "title": "Cart Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cart_id",
+          "reference",
+          "started_at",
+          "ended_at",
+          "synthetic"
+        ],
+        "title": "DeliveryOut"
+      },
+      "DeliveryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "DeliveryPage"
+      },
+      "EventResult": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "status"
+        ],
+        "title": "EventResult"
+      },
+      "EventStatus": {
+        "type": "string",
+        "enum": [
+          "stored",
+          "duplicate",
+          "conflict",
+          "invalid",
+          "unsupported_version"
+        ],
+        "title": "EventStatus"
+      },
+      "Excursion": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Kind"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "duration_s": {
+            "type": "integer",
+            "title": "Duration S"
+          },
+          "min_c": {
+            "type": "number",
+            "title": "Min C"
+          },
+          "max_c": {
+            "type": "number",
+            "title": "Max C"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "credible",
+              "suspect"
+            ],
+            "title": "Classification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "start",
+          "end",
+          "samples",
+          "duration_s",
+          "min_c",
+          "max_c",
+          "classification"
+        ],
+        "title": "Excursion"
+      },
+      "Flatline": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "value_c": {
+            "type": "number",
+            "title": "Value C"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "samples",
+          "value_c"
+        ],
+        "title": "Flatline"
+      },
+      "FleetOverview": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "total_carts": {
+            "type": "integer",
+            "title": "Total Carts"
+          },
+          "connectivity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "online",
+                "delayed",
+                "offline"
+              ]
+            },
+            "type": "object",
+            "title": "Connectivity"
+          },
+          "temperature": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Temperature"
+          },
+          "battery": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "ok",
+                "low",
+                "critical",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Battery"
+          },
+          "sensor_stuck": {
+            "type": "integer",
+            "title": "Sensor Stuck"
+          },
+          "events_received_last_5_min": {
+            "type": "integer",
+            "title": "Events Received Last 5 Min"
+          },
+          "events_received_last_hour": {
+            "type": "integer",
+            "title": "Events Received Last Hour"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "total_carts",
+          "connectivity",
+          "temperature",
+          "battery",
+          "sensor_stuck",
+          "events_received_last_5_min",
+          "events_received_last_hour"
+        ],
+        "title": "FleetOverview"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Reading": {
+        "properties": {
+          "device_ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Device Ts"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "cabin_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp C"
+          },
+          "door_open": {
+            "type": "boolean",
+            "title": "Door Open"
+          },
+          "compressor_on": {
+            "type": "boolean",
+            "title": "Compressor On"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_ts",
+          "received_at",
+          "cabin_temp_c",
+          "door_open",
+          "compressor_on",
+          "flags"
+        ],
+        "title": "Reading"
+      },
+      "SensorHealth": {
+        "properties": {
+          "stuck": {
+            "type": "boolean",
+            "title": "Stuck"
+          },
+          "identical_recent_samples": {
+            "type": "integer",
+            "title": "Identical Recent Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stuck",
+          "identical_recent_samples"
+        ],
+        "title": "SensorHealth"
+      },
+      "SeriesBucket": {
+        "properties": {
+          "bucket_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bucket Start"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "temp_min_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Min C"
+          },
+          "temp_avg_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Avg C"
+          },
+          "temp_max_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Max C"
+          },
+          "soc_min_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soc Min Pct"
+          },
+          "door_open_samples": {
+            "type": "integer",
+            "title": "Door Open Samples"
+          },
+          "compressor_duty": {
+            "type": "number",
+            "title": "Compressor Duty"
+          },
+          "flagged_samples": {
+            "type": "integer",
+            "title": "Flagged Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bucket_start",
+          "samples",
+          "temp_min_c",
+          "temp_avg_c",
+          "temp_max_c",
+          "soc_min_pct",
+          "door_open_samples",
+          "compressor_duty",
+          "flagged_samples"
+        ],
+        "title": "SeriesBucket"
+      },
+      "StatusCount": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "carts": {
+            "items": {
+              "$ref": "#/components/schemas/CartSummary"
+            },
+            "type": "array",
+            "title": "Carts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "carts"
+        ],
+        "title": "StatusCount"
+      },
+      "TelemetryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryPoint"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "TelemetryPage"
+      },
+      "TelemetryPoint": {
+        "properties": {
+          "stream_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stream Id"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "boot": {
+            "type": "integer",
+            "title": "Boot"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "device_ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Device Ts"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "cabin_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp C"
+          },
+          "door_open": {
+            "type": "boolean",
+            "title": "Door Open"
+          },
+          "compressor_on": {
+            "type": "boolean",
+            "title": "Compressor On"
+          },
+          "soc_pct": {
+            "type": "number",
+            "title": "Soc Pct"
+          },
+          "probe_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probe Temp C"
+          },
+          "ambient_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ambient Temp C"
+          },
+          "battery_v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery V"
+          },
+          "rssi_dbm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi Dbm"
+          },
+          "delivery_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Id"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stream_id",
+          "seq",
+          "boot",
+          "schema_version",
+          "device_ts",
+          "received_at",
+          "cabin_temp_c",
+          "door_open",
+          "compressor_on",
+          "soc_pct",
+          "flags"
+        ],
+        "title": "TelemetryPoint"
+      },
+      "TemperatureRecord": {
+        "properties": {
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryOut"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "spec_min_c": {
+            "type": "number",
+            "title": "Spec Min C"
+          },
+          "spec_max_c": {
+            "type": "number",
+            "title": "Spec Max C"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "expected_samples": {
+            "type": "integer",
+            "title": "Expected Samples"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage"
+          },
+          "min_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min C"
+          },
+          "max_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max C"
+          },
+          "mean_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean C"
+          },
+          "seconds_out_of_range": {
+            "type": "integer",
+            "title": "Seconds Out Of Range"
+          },
+          "excursions": {
+            "items": {
+              "$ref": "#/components/schemas/Excursion"
+            },
+            "type": "array",
+            "title": "Excursions"
+          },
+          "flatlines": {
+            "items": {
+              "$ref": "#/components/schemas/Flatline"
+            },
+            "type": "array",
+            "title": "Flatlines"
+          },
+          "readings": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Reading"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "delivery",
+          "window_start",
+          "window_end",
+          "open",
+          "spec_min_c",
+          "spec_max_c",
+          "verdict",
+          "reasons",
+          "samples",
+          "expected_samples",
+          "coverage",
+          "min_c",
+          "max_c",
+          "mean_c",
+          "seconds_out_of_range",
+          "excursions",
+          "flatlines"
+        ],
+        "title": "TemperatureRecord"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

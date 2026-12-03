@@ -12,6 +12,7 @@ frontend/dist/
 *.sqlite-shm
 loadtest/results/tmp/
 submission/
+.demo/
 
 # Only the personalised dataset file is tracked
 dataset/*
