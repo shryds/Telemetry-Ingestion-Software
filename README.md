@@ -6,7 +6,8 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–2 complete** (foundation, dataset analysis). Later stages are not yet implemented.
+Status: **Stages 1–3 complete** (foundation, dataset analysis, telemetry protocol). The ingestion
+endpoint and later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -65,6 +66,15 @@ Tests run against the Compose Postgres instance (`DATABASE_URL` in `.env`).
 The script checks the raw file's SHA-256 before running. Output is deterministic, so rerunning
 it gives byte-identical `summary.json` and `cart_summary.csv`. Findings are in
 [`docs/dataset_findings.md`](docs/dataset_findings.md).
+
+## Telemetry protocol
+
+Specification, ack semantics and examples: [`docs/protocol.md`](docs/protocol.md).
+Measure wire size against B = 201 bytes:
+
+```bash
+cd backend && ../.venv/bin/python -m tools.wire_size   # writes docs/measurements/wire_size.json
+```
 
 ## Repository layout
 
