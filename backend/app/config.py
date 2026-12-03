@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     critical_battery_pct: float = 10.0
     spec_min_c: float = 2.0
     spec_max_c: float = 8.0
+    log_level: str = "INFO"
 
 
 settings = Settings()

@@ -3,8 +3,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
 
-from . import deliveries, fleet, ingest
+from . import deliveries, fleet, ingest, logs
+from .config import settings
 from .db import engine
+
+logs.configure(settings.log_level)
 
 app = FastAPI(
     title="Cart telemetry platform",
@@ -14,6 +17,7 @@ app = FastAPI(
 )
 # A 500-event ack is ~21 KB of repetitive JSON; gzip cuts it ~8x (docs/measurements/wire_size.json).
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.middleware("http")(logs.request_id_middleware)
 app.include_router(ingest.router)
 app.include_router(fleet.router)
 app.include_router(deliveries.router)

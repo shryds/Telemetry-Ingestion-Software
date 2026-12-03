@@ -116,7 +116,8 @@ def store_batch(session: Session, parsed: ParsedBatch) -> list[EventResult]:
             {"cart_id": e.cart_id, "stream_id": e.stream_id, "seq": e.seq, "stored_hash": stored_hash,
              "incoming_hash": e.payload_hash, "incoming": e.model_dump(mode="json")}
             for e, stored_hash in conflicts]))
-        log.warning("ingest conflicts cart=%s stream=%s seqs=%s", env.cart_id, env.stream_id, [e.seq for e, _ in conflicts])
+        log.warning("ingest conflicts", extra={"cart_id": env.cart_id, "stream_id": str(env.stream_id),
+                                               "seqs": [e.seq for e, _ in conflicts]})
 
     newest = max((e for e in events if e.seq in stored), key=lambda e: e.seq, default=None)
     update_cart_state(session, env.cart_id, events[0].received_at if events else datetime.now(timezone.utc), newest)
@@ -125,6 +126,10 @@ def store_batch(session: Session, parsed: ParsedBatch) -> list[EventResult]:
 
 async def _raw_body(request: Request) -> bytes:
     return await request.body()
+
+
+def _ms(started: float) -> float:
+    return round((time.perf_counter() - started) * 1000, 1)
 
 
 def get_session():
@@ -142,6 +147,8 @@ def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Head
         parsed = parse_batch(decode_body(body, content_encoding), received_at)
     except BatchError as exc:
         ingest_metrics.record(exc.status_code, started)
+        log.info("ingest rejected", extra={"status": exc.status_code, "detail": str(exc.detail)[:200],
+                                           "ms": _ms(started)})
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
     try:
@@ -150,13 +157,20 @@ def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Head
     except DBAPIError:
         # The transaction rolled back, so nothing from this batch is stored. 503 tells the
         # device to keep every event and retry; retrying is safe because ingest is idempotent.
-        log.exception("ingest failed cart=%s", parsed.envelope.cart_id)
+        log.exception("ingest failed, nothing stored", extra={
+            "status": 503, "cart_id": parsed.envelope.cart_id, "stream_id": str(parsed.envelope.stream_id),
+            "events": len(parsed.envelope.events), "ms": _ms(started)})
         ingest_metrics.record(503, started)
         return JSONResponse({"detail": "storage unavailable, retry later"}, status_code=503,
                             headers={"Retry-After": "5"})
 
     # Reached only after commit.
-    ingest_metrics.record(200, started, [r.status for r in results])
+    statuses = [r.status for r in results]
+    ingest_metrics.record(200, started, statuses)
+    log.info("ingest committed", extra={
+        "status": 200, "cart_id": parsed.envelope.cart_id, "stream_id": str(parsed.envelope.stream_id),
+        "events": len(results), "ms": _ms(started),
+        "counts": {s: statuses.count(s) for s in sorted(set(statuses))}})
     return BatchAck(cart_id=parsed.envelope.cart_id, stream_id=parsed.envelope.stream_id,
                     received_at=received_at, results=results)
 
