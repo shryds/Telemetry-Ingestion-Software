@@ -11,3 +11,10 @@ S = 7402
 | A5 | 1 | Local Postgres 16 runs in Docker on host port 5433. | A host Postgres already listens on 5432; 16 is a current, supported major version and matches what RDS offers. | Open |
 | A6 | 1 | Development uses conventional filenames; `7402_` prefixes are applied at packaging time. | Python modules and build tools cannot use digit-leading names. See README. | Open — pending assignment rules review |
 | A7 | 1 | `/health` is liveness only; `/ready` checks the database. | Prevents an orchestrator restarting a healthy API process because the database is briefly unreachable. | Open |
+| A8 | 2 | `ts_s` is seconds since a common start, not wall-clock time. | All carts start at 0 and the file has no date. | Open |
+| A9 | 2 | Rows with identical (cart_id, ts_s) and identical values are retransmissions, kept once. | All 679 are byte-identical and directly follow the original; none conflict. | Open |
+| A10 | 2 | A temperature step > 5 °C in 10 s with the door closed is a suspected sensor fault. | Fleet p99.9 step is 0.39 °C; cart 30's steps are 34.9 and 36.5 °C. Any threshold between ~1 and ~30 °C gives the same result on this data. | Open |
+| A11 | 2 | ≥ 30 consecutive identical temperature readings (5 min) is a stuck sensor. | Healthy carts never repeat a value more than 5 times; carts 1 and 37 repeat 2,879 times. | Open |
+| A12 | 2 | Short-cycling = more than 3× the fleet median compressor starts; band shift = switch point > 0.25 °C from fleet median. | Engineering judgement; flagged carts are far from these thresholds (45–48 vs 4 starts; cart 12 off-point 0.54 °C above median). | Open |
+| A13 | 2 | Cart 36's +2,230 s gap is a clock jump, not lost data. | Sample count is complete (4,320), and temperature and SOC are continuous across the gap. | Open |
+| A14 | 2 | Suspected-fault readings are stored unchanged and flagged, never deleted or corrected. | Cold-chain records must preserve what the device reported; interpretation is a separate layer. | Open |

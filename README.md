@@ -6,7 +6,7 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stage 1 (foundation) complete.** Later stages are not yet implemented.
+Status: **Stages 1–2 complete** (foundation, dataset analysis). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -54,6 +54,17 @@ cd backend && ../.venv/bin/pytest -q
 ```
 
 Tests run against the Compose Postgres instance (`DATABASE_URL` in `.env`).
+
+## Dataset analysis
+
+```bash
+.venv/bin/pip install -r analysis/requirements.txt
+.venv/bin/python analysis/analyse_dataset.py    # ~30 s; writes analysis/output/
+```
+
+The script checks the raw file's SHA-256 before running. Output is deterministic, so rerunning
+it gives byte-identical `summary.json` and `cart_summary.csv`. Findings are in
+[`docs/dataset_findings.md`](docs/dataset_findings.md).
 
 ## Repository layout
 

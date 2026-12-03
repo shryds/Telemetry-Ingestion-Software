@@ -1,0 +1,281 @@
+{
+  "S": 7402,
+  "dataset": "dataset/telemetry_7402.csv",
+  "sha256": "bf64246b701176d479d22447c41f85f18ac29a26f5af670f8e7500b99e351ce1",
+  "rows": 173479,
+  "carts": 40,
+  "unique_cart_ts": 172800,
+  "time_window_s": [
+    0,
+    45410
+  ],
+  "values": {
+    "non_numeric": {
+      "cart_id": 0,
+      "ts_s": 0,
+      "cabin_temp": 0,
+      "door": 0,
+      "compressor": 0,
+      "soc_pct": 0
+    },
+    "empty": {
+      "cart_id": 0,
+      "ts_s": 0,
+      "cabin_temp": 0,
+      "door": 0,
+      "compressor": 0,
+      "soc_pct": 0
+    },
+    "domain": {
+      "door_not_binary": 0,
+      "compressor_not_binary": 0,
+      "soc_out_of_0_100": 0,
+      "temp_physically_implausible": 0,
+      "ts_not_multiple_of_interval": 0
+    }
+  },
+  "duplicates": {
+    "rows_total": 173479,
+    "exact_duplicate_rows": 679,
+    "key_duplicate_rows": 679,
+    "keys_with_conflicting_values": 0,
+    "duplicate_row_distance_from_original": {
+      "min": 1,
+      "max": 1
+    },
+    "duplicates_per_cart": {
+      "min": 5.0,
+      "50%": 18.5,
+      "max": 24.0
+    },
+    "carts_with_duplicates": 40
+  },
+  "ordering": {
+    "rows_with_ts_lower_than_previous_row_same_cart": 0,
+    "carts_contiguous_in_file": true
+  },
+  "intervals": {
+    "expected_samples_per_cart": 4320,
+    "carts_with_sample_count_mismatch": {},
+    "carts_ending_after_window": {
+      "36": 45410
+    },
+    "irregular_intervals": [
+      {
+        "cart_id": 36,
+        "ts_before": 18000,
+        "ts_after": 20230,
+        "gap_s": 2230,
+        "implied_missing_samples": 222,
+        "temp_before": 6.4,
+        "temp_after": 6.28,
+        "soc_before": 97.51,
+        "soc_after": 97.5,
+        "compressor_before_after": [
+          1,
+          1
+        ],
+        "expected_temp_change_if_time_passed": -1.6,
+        "observed_temp_change": -0.12,
+        "cart_sample_count": 4320,
+        "cart_last_ts": 45410
+      }
+    ]
+  },
+  "temperature": {
+    "rows_above_8C": 1079,
+    "rows_below_2C": 0,
+    "abs_step_p99_9": 0.39,
+    "abs_step_max": 36.45,
+    "steps_over_threshold": 2,
+    "excursion_episodes": [
+      {
+        "cart_id": 30,
+        "start_ts": 10810,
+        "end_ts": 21590,
+        "samples": 1079,
+        "duration_min": 179.8,
+        "kind": "above_8C",
+        "min": 38.42,
+        "max": 44.0,
+        "entry_step_c": 34.87,
+        "exit_step_c": -36.45,
+        "door_open_samples": 0,
+        "compressor_duty": 0.154,
+        "classification": "sensor_fault_suspected"
+      }
+    ],
+    "flatlines": [
+      {
+        "cart_id": 1,
+        "start_ts": 14410,
+        "end_ts": 43190,
+        "samples": 2879,
+        "hours": 8.0,
+        "value": 5.0,
+        "compressor_duty_during": 0.388,
+        "compressor_starts_during": 3
+      },
+      {
+        "cart_id": 37,
+        "start_ts": 14410,
+        "end_ts": 43190,
+        "samples": 2879,
+        "hours": 8.0,
+        "value": 5.0,
+        "compressor_duty_during": 0.436,
+        "compressor_starts_during": 3
+      }
+    ],
+    "longest_identical_run_on_unaffected_carts": 5
+  },
+  "thermostat": {
+    "fleet_median": {
+      "compressor_starts": 4.0,
+      "t_on_median": 6.49,
+      "t_off_median": 3.52
+    },
+    "fleet_band_typical": {
+      "t_on_range": [
+        6.37,
+        6.595000000000001
+      ],
+      "t_off_range": [
+        3.33,
+        3.63
+      ]
+    },
+    "short_cycling_carts": {
+      "23": {
+        "compressor_starts": 48.0,
+        "t_on_median": 4.6,
+        "t_off_median": 4.4
+      },
+      "26": {
+        "compressor_starts": 48.0,
+        "t_on_median": 4.61,
+        "t_off_median": 4.39
+      },
+      "27": {
+        "compressor_starts": 45.0,
+        "t_on_median": 4.57,
+        "t_off_median": 4.38
+      }
+    },
+    "shifted_band_carts": {
+      "12": {
+        "compressor_starts": 3.0,
+        "t_on_median": 6.82,
+        "t_off_median": 4.06
+      }
+    },
+    "shifted_band_switching_points": {
+      "12": {
+        "on": [
+          [
+            4380.0,
+            6.82
+          ],
+          [
+            17660.0,
+            6.79
+          ],
+          [
+            31100.0,
+            6.83
+          ]
+        ],
+        "off": [
+          [
+            8200.0,
+            3.76
+          ],
+          [
+            22490.0,
+            4.06
+          ],
+          [
+            35650.0,
+            4.13
+          ]
+        ]
+      }
+    }
+  },
+  "door": {
+    "events": 19,
+    "carts_with_door_events": 14,
+    "single_sample_events": 15,
+    "multi_sample_events": [
+      {
+        "cart_id": 7,
+        "start_ts": 13480,
+        "samples": 165,
+        "duration_min": 27.5,
+        "temp_start": 5.19,
+        "temp_max": 6.34,
+        "compressor_duty": 0.0,
+        "warming_rate_c_per_10s": 0.0063
+      },
+      {
+        "cart_id": 22,
+        "start_ts": 25520,
+        "samples": 142,
+        "duration_min": 23.7,
+        "temp_start": 4.73,
+        "temp_max": 5.84,
+        "compressor_duty": 0.0,
+        "warming_rate_c_per_10s": 0.0067
+      },
+      {
+        "cart_id": 25,
+        "start_ts": 8320,
+        "samples": 131,
+        "duration_min": 21.8,
+        "temp_start": 3.59,
+        "temp_max": 4.57,
+        "compressor_duty": 0.0,
+        "warming_rate_c_per_10s": 0.0072
+      },
+      {
+        "cart_id": 29,
+        "start_ts": 21640,
+        "samples": 120,
+        "duration_min": 20.0,
+        "temp_start": 4.15,
+        "temp_max": 4.3,
+        "compressor_duty": 1.0,
+        "warming_rate_c_per_10s": -0.0045
+      }
+    ],
+    "closed_compressor_off_rate_c_per_10s": 0.0037,
+    "open_compressor_off_rate_c_per_10s": 0.0067
+  },
+  "soc": {
+    "rows_with_soc_increase": 0,
+    "max_single_step_drop": 0.01,
+    "soc_end_range": [
+      91.84,
+      93.15
+    ],
+    "drain_pct_per_h_range": [
+      0.571,
+      0.68
+    ],
+    "corr_drain_vs_compressor_duty": 1.0,
+    "corr_drain_vs_duty_using_device_clock": 0.987,
+    "max_fit_residual_device_clock": {
+      "pct_per_h": 0.0286,
+      "cart_id": 36
+    },
+    "max_fit_residual_sample_count": {
+      "pct_per_h": 0.0004,
+      "cart_id": 2
+    }
+  },
+  "temp_rate_c_per_10s_fleet_median": {
+    "compressor_off": 0.0037,
+    "compressor_on": -0.0067
+  },
+  "reference_cart_for_plots": 2
+}
