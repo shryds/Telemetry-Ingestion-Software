@@ -67,6 +67,7 @@ the requested window when counting samples and duration.
 | `GET /v1/carts/{id}/telemetry` | Raw history, keyset-paginated | `from`, `to`, `time_field` (`device_ts` or `received_at`), `limit` ≤ 5000, `cursor` |
 | `GET /v1/carts/{id}/telemetry/series` | Downsampled history for charts: min/avg/max temperature, SOC, door samples, compressor duty, flagged samples | `from`, `to`, `bucket_s` (10 s – 1 day, ≤ 5,000 buckets) |
 | `GET /v1/carts/{id}/excursions` | Excursion episodes | `from`, `to`, `classification` |
+| `GET /v1/ingest/metrics` | Ingestion counters for this API process (responses, event statuses, latency p50/p95/p99 over the last 2,000 requests) plus events stored per minute for 15 min from PostgreSQL | |
 | `GET /v1/fleet/connectivity` | Counts per status, and every cart that isn't online | |
 | `GET /v1/fleet/battery` | Counts per level, and every cart that isn't ok | |
 | `POST /v1/deliveries` | Create a delivery | body: `cart_id`, `reference`, `started_at`, `ended_at`?, `synthetic` |

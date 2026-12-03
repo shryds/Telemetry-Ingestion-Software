@@ -39,3 +39,6 @@ S = 7402
 | A33 | 6 | Delivery verdict: credible excursion → excursion; coverage < 90 %, stuck sensor, null readings or suspect-only excursions → unverifiable. | A record that cannot prove the temperature should not claim "in range". | Open — confirm with client |
 | A34 | 6 | Excursion classification uses 12 h of context either side of the query window. | A window inside cart 30's fault was otherwise reported as a credible breach. | Open |
 | A35 | 6 | All 160 demo deliveries (SYN-*) are synthetic and flagged synthetic=true. | No delivery data was supplied. | Fixed |
+| A36 | 7 | Dashboard polls (10–15 s; 1 s engineering view) instead of pushing. | Few operators, 2,000 carts; simpler and stateless. | Open |
+| A37 | 7 | Fault injection lives in a separate simulator control service, never in the production API. | Link drops and request replays must not be reachable in production. | Fixed |
+| A38 | 7 | In-process ingestion metrics are acceptable for the prototype. | Production exports to a metrics system (Stage 9/10). | Open |

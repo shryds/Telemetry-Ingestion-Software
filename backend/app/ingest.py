@@ -6,7 +6,8 @@ reported as stored or duplicate is durably in PostgreSQL at that point. Retries 
 the event identity (cart_id, stream_id, seq) is the primary key.
 """
 import logging
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import JSONResponse
@@ -16,6 +17,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from .db import SessionLocal
+from .metrics import ingest_metrics
 from .models import Cart, IngestConflict, Telemetry
 from .protocol import (
     BatchAck, BatchError, EventResult, EventStatus, ParsedBatch, TelemetryEvent, decode_body, pair_flags, parse_batch,
@@ -134,10 +136,12 @@ def get_session():
              responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {"description": "Storage unavailable; nothing stored, retry"}})
 def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Header(None),
            session: Session = Depends(get_session)):
+    started = time.perf_counter()
     received_at = datetime.now(timezone.utc)
     try:
         parsed = parse_batch(decode_body(body, content_encoding), received_at)
     except BatchError as exc:
+        ingest_metrics.record(exc.status_code, started)
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
     try:
@@ -147,9 +151,26 @@ def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Head
         # The transaction rolled back, so nothing from this batch is stored. 503 tells the
         # device to keep every event and retry; retrying is safe because ingest is idempotent.
         log.exception("ingest failed cart=%s", parsed.envelope.cart_id)
+        ingest_metrics.record(503, started)
         return JSONResponse({"detail": "storage unavailable, retry later"}, status_code=503,
                             headers={"Retry-After": "5"})
 
     # Reached only after commit.
+    ingest_metrics.record(200, started, [r.status for r in results])
     return BatchAck(cart_id=parsed.envelope.cart_id, stream_id=parsed.envelope.stream_id,
                     received_at=received_at, results=results)
+
+
+@router.get("/v1/ingest/metrics", tags=["ingestion"])
+def metrics(session: Session = Depends(get_session)):
+    """Ingestion counters for this API process, plus events stored per minute (last 15 min) from PostgreSQL."""
+    now = datetime.now(timezone.utc)
+    minute = func.date_trunc("minute", Telemetry.received_at)
+    per_minute = session.execute(
+        select(minute, func.count()).where(Telemetry.received_at >= now - timedelta(minutes=15))
+        .group_by(minute).order_by(minute)).all()
+    conflicts = session.scalar(select(func.count()).select_from(IngestConflict))
+    return ingest_metrics.snapshot() | {
+        "generated_at": now, "conflicts_recorded": conflicts,
+        "stored_per_minute": [{"minute": m, "events": n} for m, n in per_minute],
+    }

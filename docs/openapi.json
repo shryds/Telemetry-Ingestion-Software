@@ -57,6 +57,26 @@
         }
       }
     },
+    "/v1/ingest/metrics": {
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Metrics",
+        "description": "Ingestion counters for this API process, plus events stored per minute (last 15 min) from PostgreSQL.",
+        "operationId": "metrics_v1_ingest_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/fleet/overview": {
       "get": {
         "tags": [

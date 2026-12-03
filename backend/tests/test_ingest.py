@@ -275,3 +275,21 @@ def test_large_ack_is_gzipped(db, stream):
     r = post(envelope([ev(i) for i in range(1, 501)], stream))
     assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
     assert len(r.json()["results"]) == 500
+
+
+def test_metrics_count_responses_and_event_statuses(db, stream):
+    before = client.get("/v1/ingest/metrics").json()
+    post(envelope([ev(1), ev(2)], stream))
+    post(envelope([ev(1), ev(3) | {"soc_pct": 500}], stream))
+    post(envelope([ev(1)], "bad-stream"))
+    after = client.get("/v1/ingest/metrics").json()
+
+    def delta(section, key):
+        return after[section].get(key, 0) - before[section].get(key, 0)
+
+    assert after["requests"] - before["requests"] == 3
+    assert (delta("responses_by_status", "200"), delta("responses_by_status", "422")) == (2, 1)
+    assert (delta("events_by_status", "stored"), delta("events_by_status", "duplicate"),
+            delta("events_by_status", "invalid")) == (2, 1, 1)
+    assert after["latency_ms"]["p50"] is not None
+    assert sum(m["events"] for m in after["stored_per_minute"]) == 2

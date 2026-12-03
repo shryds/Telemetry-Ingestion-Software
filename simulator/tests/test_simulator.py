@@ -205,3 +205,14 @@ def test_timeout_keeps_events(path):
     up = uploader(ob, server)
     assert up.maybe_upload(0).startswith("network:")
     assert ob.depth() == 1
+
+
+def test_replay_of_last_acked_batch_is_all_duplicates(path):
+    ob, server = Outbox(path), FakeServer()
+    for i in range(4):
+        ob.append(ev(i))
+    up = uploader(ob, server)
+    assert up.replay_last() == {}
+    assert up.maybe_upload(0) == "sent" and up.last_outcome == "sent"
+    assert up.replay_last() == {"duplicate": 4}
+    assert ob.depth() == 0 and len(server.stored) == 4

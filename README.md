@@ -6,8 +6,8 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–6 complete** (foundation, dataset analysis, telemetry protocol, idempotent
-ingestion, durable device outbox and simulator, fleet API). Later stages are not yet implemented.
+Status: **Stages 1–7 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+ingestion, durable device outbox and simulator, fleet API, dashboard). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -112,6 +112,16 @@ open http://localhost:8000/docs                 # interactive OpenAPI
 
 Endpoint guide, status rules and verdicts: [`docs/api.md`](docs/api.md). Spec:
 [`docs/openapi.json`](docs/openapi.json) (regenerate: `cd backend && ../.venv/bin/python -m tools.export_openapi`).
+
+## Dashboard
+
+```bash
+.venv/bin/uvicorn simulator.control:app --port 8100   # optional: live gateways for the Engineering view
+cd frontend && npm install && npm run dev             # http://localhost:5173
+```
+
+Fleet, cart and engineering views; details and verified demo results in
+[`docs/dashboard.md`](docs/dashboard.md).
 
 ## Repository layout
 

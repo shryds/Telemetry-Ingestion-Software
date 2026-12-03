@@ -1,20 +1,43 @@
 // S = 7402
 import { useEffect, useState } from "react";
+import { api, usePoll } from "./api";
+import Fleet from "./pages/Fleet";
+import Cart from "./pages/Cart";
+import Engineering from "./pages/Engineering";
+
+// Hash routes (#/, #/carts/cart-030, #/engineering): three views do not justify a router dependency.
+function useRoute() {
+  const [hash, setHash] = useState(window.location.hash.slice(1) || "/");
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash.slice(1) || "/");
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return hash;
+}
 
 export default function App() {
-  const [status, setStatus] = useState("checking…");
-
-  useEffect(() => {
-    fetch("/api/ready")
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) => setStatus(d.status))
-      .catch(() => setStatus("backend unreachable"));
-  }, []);
+  const route = useRoute();
+  const ready = usePoll(() => api("/ready"), [], 15000);
+  const cart = route.match(/^\/carts\/([^/?]+)/);
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: 24 }}>
-      <h1>Cart Fleet</h1>
-      <p>Backend: {status}</p>
-    </main>
+    <div className="app">
+      <header>
+        <strong>Cart Fleet</strong>
+        <nav>
+          <a href="#/" className={route === "/" ? "active" : ""}>Fleet</a>
+          <a href="#/engineering" className={route.startsWith("/engineering") ? "active" : ""}>Engineering</a>
+        </nav>
+        <span className={`backend ${ready.error ? "down" : "up"}`}>
+          {ready.error ? "API unreachable" : ready.loading && !ready.data ? "connecting…" : "API ready"}
+        </span>
+      </header>
+      <main>
+        {cart ? <Cart key={cart[1]} cartId={decodeURIComponent(cart[1])}
+          initialRange={new URLSearchParams(route.split("?")[1]).get("range")} />
+          : route.startsWith("/engineering") ? <Engineering /> : <Fleet />}
+      </main>
+    </div>
   );
 }

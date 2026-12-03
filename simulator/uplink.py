@@ -39,6 +39,8 @@ class Uploader:
         self.rng = rng or random.Random()
         self.next_attempt_at = 0.0
         self.failures = 0
+        self.last_outcome = None
+        self.last_acked_body: bytes | None = None
         self.counters = dict.fromkeys(
             ("requests", "ok", "failed", "acks_dropped", "stored", "duplicate", "dead", "retry"), 0)
 
@@ -64,8 +66,27 @@ class Uploader:
         log.info("upload failed (%s); retry in %.1fs", reason, delay)
         return reason
 
+    def replay_last(self) -> dict[str, int]:
+        """Resend the last acknowledged request byte for byte, as a device would after a lost ack.
+
+        Demonstration only: the outbox is not touched, the server's answers are just counted.
+        """
+        if self.last_acked_body is None:
+            return {}
+        r = self.client.post(self.url, content=self.last_acked_body,
+                             headers={"Content-Type": "application/json", "Content-Encoding": "gzip"})
+        r.raise_for_status()
+        counts: dict[str, int] = {}
+        for result in r.json()["results"]:
+            counts[result["status"]] = counts.get(result["status"], 0) + 1
+        return counts
+
     def maybe_upload(self, now: float, device_now_ms: int | None = None) -> str:
         """Send at most one batch if it is due. Returns what happened, for logs and tests."""
+        self.last_outcome = self._maybe_upload(now, device_now_ms)
+        return self.last_outcome
+
+    def _maybe_upload(self, now: float, device_now_ms: int | None) -> str:
         if now < self.next_attempt_at:
             return "waiting"
         batch = self.outbox.pending(self.batch_size)
@@ -97,6 +118,7 @@ class Uploader:
             self.counters["acks_dropped"] += 1
             return self._fail(now, "ack_lost")
 
+        self.last_acked_body = r.request.content
         counts = self.outbox.apply_ack(seqs, r.json()["results"])
         for k, v in counts.items():
             self.counters[k] += v
