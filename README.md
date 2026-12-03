@@ -6,8 +6,8 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–4 complete** (foundation, dataset analysis, telemetry protocol, idempotent
-ingestion). Later stages are not yet implemented.
+Status: **Stages 1–5 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+ingestion, durable device outbox and simulator). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -52,6 +52,7 @@ python3.13 -m venv .venv
 .venv/bin/pip install -r backend/requirements-dev.txt
 docker compose up -d db
 cd backend && ../.venv/bin/pytest -q
+cd .. && .venv/bin/pytest -q simulator/tests
 ```
 
 Tests use a separate database, `cartdb_test`, on the Compose Postgres instance. It is created and
@@ -88,6 +89,18 @@ curl -X POST localhost:8000/v1/telemetry -H 'Content-Type: application/json' -d 
 
 Send it twice: the second response says `duplicate`. Design and guarantees:
 [`docs/database.md`](docs/database.md).
+
+## Device simulator and offline recovery
+
+```bash
+.venv/bin/pip install -r simulator/requirements.txt
+docker compose up -d
+.venv/bin/python -m simulator.outage_demo        # accelerated 5 h outage, SIGKILL, recovery, reconciliation
+.venv/bin/python -m simulator.gateway --cart-id cart-036 --db /tmp/cart-036.sqlite --dataset-cart 36 --until-drained
+```
+
+The demo writes `docs/measurements/outage_demo.json`. Design, buffer sizing and measured disk
+use: [`docs/outbox.md`](docs/outbox.md).
 
 ## Repository layout
 

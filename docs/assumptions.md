@@ -29,3 +29,7 @@ S = 7402
 | A23 | 4 | `last_received_at` (last contact) updates on any valid request, including all-duplicate or all-invalid batches. | A cart that is replaying or sending bad data is still connected. | Open |
 | A24 | 4 | Production partitions `telemetry` daily by `device_ts`, keeping ≈14 days hot in Postgres and archiving to S3 Parquet. | Measured 335 B/row → 5.8 GB/day at 2,000 carts; partitioning by received_at would break retry dedup across midnight. | Design only |
 | A25 | 4 | Conflicts between payloads with different device_ts are not detected once partitioned. | Outbox resends stored bytes, so a retry never changes device_ts. | Accepted trade-off |
+| A26 | 5 | Outbox capacity 8,640 records (24 h), 4.8× the 1,800 minimum; when full, evict oldest and count it. | Measured ≈3.3 MB at capacity for synthetic v2; flash is cheap; current temperature matters more than the oldest record. | Open |
+| A27 | 5 | SQLite WAL with synchronous=FULL; WAL capped at 256 pages / 1 MiB. | Durable on power loss once append returns; default WAL grew to 4.4 MB in the first measured run. | Open |
+| A28 | 5 | Backoff: full jitter, base 2 s, cap 300 s; backlog drained at one 500-event batch per 5 s. | Spreads fleet-wide reconnects; a 5 h backlog drains in ~15 s per cart. | Open — validated under load in Stage 9 |
+| A29 | 5 | `sent_at` omitted in accelerated runs. | The device clock is simulated, so a computed offset would be meaningless. | Open |

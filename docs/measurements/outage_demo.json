@@ -1,0 +1,139 @@
+{
+  "S": 7402,
+  "B": 201,
+  "D_hours": 5,
+  "min_records": 1800,
+  "min_raw_buffer_bytes": 361800,
+  "run_id": "96713941",
+  "cart_id": "demo030-96713941",
+  "dataset_cart": 30,
+  "accelerated": true,
+  "started_at": "2026-12-03T19:38:20+00:00",
+  "phase1_online": {
+    "cart_id": "demo030-96713941",
+    "produced": 360,
+    "sim_seconds": 3660.0,
+    "uploader": {
+      "requests": 61,
+      "ok": 61,
+      "failed": 0,
+      "acks_dropped": 0,
+      "stored": 360,
+      "duplicate": 0,
+      "dead": 0,
+      "retry": 0
+    },
+    "outbox": {
+      "stream_id": "1991ee35-e9e4-4e78-b409-460227b9d10f",
+      "boot": 1,
+      "depth": 0,
+      "oldest_pending_age_s": null,
+      "next_seq": 361,
+      "source_next": 360,
+      "dead_letter": 0,
+      "evicted": 0,
+      "payload_bytes": 0,
+      "file_bytes": {
+        "outbox.sqlite": 20480,
+        "outbox.sqlite-wal": 1048576,
+        "outbox.sqlite-shm": 32768
+      },
+      "total_file_bytes": 1101824
+    }
+  },
+  "killed_with": "SIGKILL",
+  "after_kill": {
+    "integrity": "ok",
+    "depth": 1905,
+    "payload_bytes": 256550,
+    "seq_range": [
+      361,
+      2265
+    ],
+    "meta": {
+      "stream_id": "1991ee35-e9e4-4e78-b409-460227b9d10f",
+      "boot": "2",
+      "next_seq": "2266",
+      "source_next": "2265"
+    },
+    "files_at_kill": {
+      "outbox.sqlite": 315392,
+      "outbox.sqlite-wal": 1048576,
+      "outbox.sqlite-shm": 32768
+    },
+    "total_file_bytes_at_kill": 1396736,
+    "db_file_bytes_after_checkpoint": 323584
+  },
+  "phase3_recovery": {
+    "cart_id": "demo030-96713941",
+    "produced": 360,
+    "sim_seconds": 3691.0,
+    "uploader": {
+      "requests": 80,
+      "ok": 61,
+      "failed": 19,
+      "acks_dropped": 19,
+      "stored": 2170,
+      "duplicate": 95,
+      "dead": 0,
+      "retry": 0
+    },
+    "outbox": {
+      "stream_id": "1991ee35-e9e4-4e78-b409-460227b9d10f",
+      "boot": 3,
+      "depth": 0,
+      "oldest_pending_age_s": null,
+      "next_seq": 2626,
+      "source_next": 2625,
+      "dead_letter": 0,
+      "evicted": 0,
+      "payload_bytes": 0,
+      "file_bytes": {
+        "outbox.sqlite": 323584,
+        "outbox.sqlite-wal": 1048576,
+        "outbox.sqlite-shm": 32768
+      },
+      "total_file_bytes": 1404928
+    }
+  },
+  "reconciliation": {
+    "generated": 2625,
+    "rows_in_postgres": 2625,
+    "distinct_seq": 2625,
+    "missing_seqs": [],
+    "duplicate_rows": 0,
+    "value_mismatches_vs_source": 0,
+    "streams": 1,
+    "boots_seen": [
+      1,
+      2,
+      3
+    ],
+    "carts_latest_seq": 2625,
+    "flags": {
+      "suspect_step": [
+        1082,
+        2161
+      ]
+    },
+    "duplicates_acknowledged_after_lost_acks": 95,
+    "acks_dropped": 19
+  },
+  "disk": {
+    "pending_records": 1905,
+    "v1_payload_bytes_per_record": 134.7,
+    "v1_db_bytes_per_record_after_checkpoint": 169.9,
+    "total_bytes_on_disk_at_kill": 1396736,
+    "wal_cap_bytes": 1048576,
+    "min_raw_buffer_bytes": 361800,
+    "v1_projected_bytes_for_min_records": 1387093,
+    "v2_synthetic": {
+      "records": 1900,
+      "payload_bytes_per_record": 219.9,
+      "db_bytes_per_record": 256.5
+    },
+    "v2_projected_bytes_for_min_records": 1543044,
+    "v2_projected_bytes_for_capacity_8640": 3297504
+  },
+  "finished_at": "2026-12-03T19:38:38+00:00"
+}
