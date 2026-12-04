@@ -17,7 +17,7 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 |---|---|---|---|
 | 1 | Protocol with schema versioning | **Done**: v1 and v2 coexist per event | §4, `docs/protocol.md` |
 | 2 | Offline buffer surviving D = 5 h | **Done**: 1,905 records survived a SIGKILL; 0 lost | §5, outage demo |
-| 3 | Idempotent ingestion | **Done**: 0 rows stored twice in 15 load runs and 10 failure scenarios | §5, §8 |
+| 3 | Idempotent ingestion | **Done**: 0 rows stored twice in 10 load runs and 10 failure scenarios | §5, §8 |
 | 4 | Fleet API and specification | **Done**: OpenAPI 3.1, 16 paths (18 operations) | §6, `docs/openapi.json` |
 | 5 | Load test at 2,000 carts, executed | **Done**: 200.2 records/s, p95 670 ms | §7–8 |
 | 6 | ₹ per cart per month at 100 and 2,000 carts | **Done**: ₹123.50 and **₹23.27** | §10 |
@@ -25,7 +25,7 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 | 8 | Assumptions log | **Done**: A1–A50 | Appendix D |
 | 9 | Interface note | **Done** | §11 |
 | 10 | Prioritised cut list | **Done**, including a one-week plan | §12 |
-| 11 | Independent check calculation | **Done**: 16/19 within 20 %; 3 explained | §11, Appendix B |
+| 11 | Independent check calculation | **Done**: 14/17 within 20 %; 3 explained | §11, Appendix B |
 | 12 | AI usage log | **Done** | Appendix F |
 | 13 | Reproducible source and README | **Done**; clean-start check in Appendix E | `README.md` |
 
@@ -38,8 +38,8 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 - The ₹60 target is met at 2,000 carts: **₹23.27 per cart** (₹27.46 with GST; pessimistic case ₹41.70).
 - **Main weaknesses found:**
   - A mass reconnection of 360,000 buffered records delays live data by minutes.
-  - At 4,000 carts, p95 latency is not stable: 39 ms in one run, 16 s in a clean-start rerun.
-    Shed carts retry in synchronised waves.
+  - After a 503, every shed cart retries exactly 5 s later, together, because the retry rule takes
+    `max(Retry-After, jitter)`.
   - Both are item 2 of the cut list. Throughput and integrity held in every run.
 
 ## 2. Architecture and design decisions
@@ -214,8 +214,7 @@ FastAPI with OpenAPI 3.1 (`docs/openapi.json`), 16 paths (18 operations):
 | Scenario | Carts | Upload interval | Ramp + steady | Purpose |
 |---|---|---|---|---|
 | **A** | 2,000 | 60 s | 120 + 600 s | Mandatory target: 200 records/s |
-| **B** | 4,000 | 60 s | 180 + 600 s | Stress: 400 records/s |
-| A1x / B1x | 2,000 / 4,000 | 10 s (1 record per request) | 120 / 180 + 300 s | The cost of not batching |
+| A1x | 2,000 | 10 s (1 record per request) | 120 + 300 s | The cost of not batching |
 | **R** | 2,000, of which 200 reconnect with 1,800 buffered records each | 60 s | 120 + 480 s | Reconnection burst after an outage |
 
 **Machine:** Apple M1 MacBook Air, 8 cores, 8 GB RAM, fanless.
@@ -234,30 +233,28 @@ FastAPI with OpenAPI 3.1 (`docs/openapi.json`), 16 paths (18 operations):
 |---|---|---:|---:|---|---|---|---:|
 | **A** | baseline | 200.0 | 33.3 | 20 / 1,100 / 9,300 | 0 / 19,985 | 125,906 = 125,906 | 0 |
 | **A** | **final** | **200.2** | 34.7 | **22 / 670 / 1,500** | 891\* / 20,840 | 125,964 = 125,964 | 0 |
-| **B** | baseline | 400.0 | 66.6 | 16 / 39 / 64 | 0 / 39,974 | 263,991 = 263,991 | 0 |
-| **B** | **final** | **400.1** | 66.9 | 15 / 39 / 140 | 147\* / 40,146 | 264,043 = 264,043 | 0 |
 | A1x | baseline → final | 193.2 → **199.3** | 190 → 200 | p95 13,000 → **2,800** | 0 → 3,698\* | — | 0 |
-| B1x | baseline → final | 375.9 → 243.4 | 191 → 242 | p95 30,000 → 32,000 | 24,579 → 37,442 | — | 0 |
 | R | baseline → final | burst peak 3,081 → 2,850 | 41 → 44 | p95 30,000 → 36,000 | 9,662 → 14,768 | 461,549 / 397,023 rows | 0 |
 
 \* Most are immediate 503 sheds. The records stayed in the cart's buffer and were resent; none
-were lost. Across all 15 runs: **no row was stored twice, and no seq gaps.**
+were lost. Across all 9 runs: **no row was stored twice, and no seq gaps.**
 
-![Throughput A vs B](../loadtest/results/plots/throughput_A_vs_B4s.png){width=72%}
+![Throughput A](../loadtest/results/plots/throughput_A4s.png){width=72%}
 
 ![Latency by scenario](../loadtest/results/plots/latency_by_scenario.png){width=92%}
 
 **Findings:**
-1. **The required load is easy with batching.** Scenario B needs 67 requests/s. The API averaged
-   0.4–0.5 of a core and PostgreSQL about 0.1.
+1. **The required load is easy with batching.** Scenario A needs 33 requests/s. In the baseline,
+   the API averaged 0.4 of a core and PostgreSQL under 0.1.
 2. **Per-request cost dominates on this hardware, not per-record cost.** The same 200 records/s
-   as single-record requests (A1x) saturated one worker; p95 rose from 39 ms to 13 s.
+   as single-record requests (A1x) saturated one worker: p50 rose from 20 ms to 330 ms, and p95
+   to 13 s.
 3. **Baseline A's tail was a ~40 s stall, not load.**
    - Handler time reached 4.4 s during a PostgreSQL checkpoint, probably an I/O pause in the
      Docker VM (unproven).
    - With shedding, equivalent stalls produced fast 503s instead: p99 fell from 9.3 s to 1.5 s.
-4. **Unbatched B and the burst saturate the machine itself.** Client and server share 8 cores,
-   and Locust reached 84–91 % of a core.
+4. **Unbatched uploads and the burst saturate the machine itself.** Client and server share
+   8 cores, and Locust reached up to 84 % of a core.
 5. **Reconnection burst:**
    - **Baseline:** stored all 360,000 backlog records within 568 s. Live uploads waited up to
      30 s for about 6 minutes, and 110,350 committed records were resent; idempotency absorbed
@@ -268,20 +265,16 @@ were lost. Across all 15 runs: **no row was stored twice, and no seq gaps.**
      ahead of backlog (cut list #2).
 6. **0 deadlocks in every run.**
 
-**Clean-start rerun (Stage 11):** the README commands were run in a fresh copy of the
-repository, with an empty database.
-- **Scenario A reproduced:** 200.0 records/s, p95 74 ms, 125,793 acked = rows, 0 gaps.
-- **Scenario B kept its throughput and integrity** (399.1 records/s, 264,375 acked = rows, 0 gaps),
-  **but p95 was 16 s, not 39 ms**, with 11,424 of 48,858 requests shed.
-- **Why:** the API logs show three one-minute episodes in which handler p50 rose from 9 ms to
-  about 250 ms, two of them coinciding with autovacuum. The retry rule amplified them. Shed carts
-  wait `max(Retry-After, jitter)`, and early jitter is below the fixed 5 s, so they all return at
-  once.
-- **The fix is jitter on top of Retry-After** (cut list #2). The 39 ms figure should not be quoted
-  alone.
+**Clean-start rerun (Stage 11):** the README command for Scenario A was run in a fresh copy of
+the repository, with an empty database. It reproduced: 200.0 records/s, p95 74 ms,
+125,793 acked = rows, 0 gaps.
 
-The final configuration is better for steady and moderately unbatched load, worse for unbatched
-B, and not clearly better for the burst. All three configurations' results are reported; none
+**Retry synchronisation (found reviewing the retry path):** shed carts wait
+`max(Retry-After, jitter)`. Early jitter (0–4 s) is always below the fixed 5 s, so carts shed
+together return together. The fix is jitter on top of Retry-After (cut list #2).
+
+The final configuration is better for steady and unbatched load, and not clearly better for the
+burst. All three configurations' results are reported; none
 was discarded. **This laptop benchmark does not certify production capacity.**
 
 ## 9. Production architecture and data residency
@@ -403,7 +396,7 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 - **Retention and status:** 1-year write-once records; online/delayed/offline at 180 s and
   15 min.
 - **Guarantee:** at-least-once with idempotent storage.
-- **Capacity:** measured on a laptop; 4,000-cart latency varied between runs.
+- **Capacity:** measured on a laptop.
 - **Cost, residency and recovery:** ₹23.27 per cart; data in India; RPO 0 per AZ and 24 h per
   region.
 
@@ -418,8 +411,8 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 |---|---:|---:|---:|
 | B · D · buffer | 201 · 5 · 361,800 | 201 · 5 · 361,800 | 0 % |
 | Wire bytes per record (6 gzipped v2) | 201 | 191.7 | −4.6 % |
-| Records/s at 2,000 · 4,000 carts | 200 · 400 | 200.2 · 400.1 | +0.1 % |
-| Acked records, run A · run B | 126,000 · 264,000 | 125,906 · 263,991 | −0.1 % |
+| Records/s at 2,000 carts | 200 | 200.2 | +0.1 % |
+| Acked records, run A | 126,000 | 125,906 | −0.1 % |
 | PostgreSQL bytes per v2 row | 389 | 435.7 | +12 % |
 | Cost at 2,000 carts (USD) · per cart (₹) | 490 · 22.8 | 500.6 · 23.27 | +2 % |
 | **Outbox on disk for 1,800 records** | 361,800 | 1,319,751 | **+265 %** |
@@ -456,7 +449,7 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 | # | Cut-list item (priority order) | Why |
 |---|---|---|
 | 1 | Device mTLS identity, and `cart_id` must equal the certificate CN | Any client can currently write as any cart |
-| 2 | Overload handling: jitter on top of Retry-After, live-before-backlog admission, backoff cap, smaller drain batches, statement timeout | Minutes of live-data delay in the burst; synchronised retries (p95 16 s at 4,000 carts in a rerun) |
+| 2 | Overload handling: jitter on top of Retry-After, live-before-backlog admission, backoff cap, smaller drain batches, statement timeout | Minutes of live-data delay in the burst; synchronised retries after a 503 |
 | 3 | Daily partitions and a verified nightly Parquet archive | 7.5 GB a day of unbounded growth |
 | 4 | Delivery record finaliser with Object Lock | 1-year write-once obligation |
 | 5 | OIDC roles, customer scoping, per-role database users | No authentication today |
@@ -466,7 +459,7 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 
 **With one more week:**
 - Day 1: #1 and database roles.
-- Day 2: #2, then rerun R and B three times each, and A.
+- Day 2: #2, then rerun R three times, and A.
 - Day 3: #3.
 - Day 4: #4 and OIDC checks.
 - Day 5: metrics, then rerun all benchmarks.

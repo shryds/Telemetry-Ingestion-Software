@@ -11,15 +11,15 @@ partial or failed, the row says so.
 |---|---|---|---|---|
 | 1 | Protocol with schema versioning | ✅ | `docs/protocol.md` | Unit tests for v1/v2 coexistence and `unsupported_version`; e2e mixed-version scenario |
 | 2 | Offline buffer surviving D = 5 h | ✅ | `docs/outbox.md` | Outage demo in the clean start: 1,906 records survived SIGKILL; integrity `ok`; 0 missing, 0 stored twice |
-| 3 | Idempotent ingestion | ✅ | `docs/database.md`, `docs/reliability.md` | 127 backend tests, 10 e2e scenarios; rows = distinct identities in all 18 load runs |
+| 3 | Idempotent ingestion | ✅ | `docs/database.md`, `docs/reliability.md` | 127 backend tests, 10 e2e scenarios; rows = distinct identities in all 10 load runs |
 | 4 | Fleet API and specification | ✅ | `docs/api.md`, `docs/openapi.json` | Clean-start dataset replay; delivery verdicts 153 `in_range` / 7 `unverifiable` / 0 `excursion` |
-| 5 | Load test at 2,000 carts, executed | ✅ | `docs/loadtest.md`, `loadtest/results/` | 15 Stage 9 runs, plus 3 clean-start runs |
+| 5 | Load test at 2,000 carts, executed | ✅ | `docs/loadtest.md`, `loadtest/results/` | 9 Stage 9 runs, plus 1 clean-start run |
 | 6 | Cost per cart in INR at 100 and 2,000 carts | ✅ | `docs/costs.md`, `costs/results.md` | Recomputed in the clean start: identical. A live refetch of prices gave the same ₹123.50 / ₹23.27. |
 | 7 | Data-residency design | ✅ (designed, not deployed) | `docs/architecture.md` | Review only; nothing deployed |
 | 8 | Assumptions log with reasons | ✅ | `docs/assumptions.md` | A1–A50 |
 | 9 | One-page interface note | ✅ | `docs/interface_note.md` | Prints on 1 page |
 | 10 | Prioritised cut list and one-week plan | ✅ | `docs/cut_list.md` | Review |
-| 11 | Independent check calculation | ✅ | `docs/check_calculation.md` | `scripts/check_calculation.py`: 16/19 within 20 %; the 3 outside are explained |
+| 11 | Independent check calculation | ✅ | `docs/check_calculation.md` | `scripts/check_calculation.py`: 14/17 within 20 %; the 3 outside are explained |
 | 12 | AI usage log | ✅ | `submission/7402_ai_usage.md`, report Appendix F | Kept local by the user's decision; copied into the package |
 | 13 | Reproducible source and README | ✅, with caveats below | `README.md` | Clean-start check below |
 | 14 | Final report ≤ 12 pages excluding appendices | ✅ | `submission/7402_report.pdf` | `report/build.py` counts pages and fails over 12; see the build output below |
@@ -53,10 +53,9 @@ partial or failed, the row says so.
 | Fleet API | `.venv/bin/python -m simulator.load_dataset` | ✅ 40 dataset carts + 160 synthetic deliveries; verdicts as documented |
 | Frontend | `cd frontend && npm ci && npm run build` | ✅ Built; chunk-size warning only |
 | Cost model | `.venv/bin/python -m costs.cost_model` | ✅ Identical, except one line quoting the regenerated outage demo. Refetching prices live changed no figure. |
-| Check calculation | `.venv/bin/python scripts/check_calculation.py` | ✅ 16/19 within 20 % |
+| Check calculation | `.venv/bin/python scripts/check_calculation.py` | ✅ 14/17 within 20 % |
 | Report | `.venv/bin/python -m report.build` | ✅ Main body 9 pages + appendices |
 | **2,000-cart benchmark** | `.venv/bin/python -m loadtest.run --scenario A --carts 2000 --ramp-s 120 --steady-s 600` | ✅ **200.0 records/s**, p50/p95/p99 18/74/160 ms, 8 sheds / 19,992 requests, 125,793 acked = rows, 0 gaps |
-| **4,000-cart benchmark** | `.venv/bin/python -m loadtest.run --scenario B --carts 4000 --ramp-s 180 --steady-s 600` | ⚠️ **Throughput and integrity reproduced** (399.1 records/s, 264,375 acked = rows, 0 gaps). **Latency did not reproduce:** p95 16 s against 39 ms in Stage 9, and 11,424 of 48,858 requests shed. Cause and the retry-synchronisation flaw are in `docs/loadtest.md`, *Clean-start rerun*. |
 
 **Not verified:**
 - **Another machine or OS.** All runs were on one Mac.

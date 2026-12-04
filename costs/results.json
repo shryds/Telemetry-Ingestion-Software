@@ -4,7 +4,7 @@
   "inputs": {
     "pg_bytes_per_row": {
       "value": 436,
-      "source": "measured: Stage 9 run B4s12040603, telemetry relation growth 115,048,448 B / 264,043 v2 rows, indexes included"
+      "source": "measured: largest of the 2,000-cart steady runs (402\u2013436 B); run A4w12040329, telemetry relation growth 54,845,440 B / 125,906 v2 rows, indexes included"
     },
     "request_bytes_total": {
       "value": 1150,

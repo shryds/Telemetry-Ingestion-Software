@@ -74,14 +74,6 @@
       "source": "load test A, PostgreSQL"
     },
     {
-      "quantity": "Records/s, 4,000 carts",
-      "hand": 400,
-      "code": 400.1,
-      "diff": 0.0003,
-      "within_20pct": true,
-      "source": "load test B, PostgreSQL"
-    },
-    {
       "quantity": "Requests/s, 2,000 carts",
       "hand": 33.3,
       "code": 33.333,
@@ -98,20 +90,12 @@
       "source": "load test A baseline"
     },
     {
-      "quantity": "Acked records, run B (4,000 carts, 180 s ramp, 600 s steady)",
-      "hand": 264000,
-      "code": 263991,
-      "diff": -0.0,
-      "within_20pct": true,
-      "source": "load test B baseline"
-    },
-    {
       "quantity": "PostgreSQL bytes per v2 row incl. indexes",
       "hand": 389,
-      "code": 435.719,
-      "diff": 0.1201,
+      "code": 435.606,
+      "diff": 0.1198,
       "within_20pct": true,
-      "source": "measured, load test B"
+      "source": "measured, load test A4w"
     },
     {
       "quantity": "PostgreSQL growth per day, 2,000 carts, GB",

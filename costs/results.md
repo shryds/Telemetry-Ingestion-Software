@@ -146,7 +146,7 @@ Messaging, rules and connection minutes only, before the compute that would stil
 
 | Input | Value | Source |
 |---|---:|---|
-| `pg_bytes_per_row` | 436 | measured: Stage 9 run B4s12040603, telemetry relation growth 115,048,448 B / 264,043 v2 rows, indexes included |
+| `pg_bytes_per_row` | 436 | measured: largest of the 2,000-cart steady runs (402–436 B); run A4w12040329, telemetry relation growth 54,845,440 B / 125,906 v2 rows, indexes included |
 | `request_bytes_total` | 1150 | measured: docs/measurements/wire_size.json, 6 gzipped v2 records per request, both directions |
 | `response_bytes` | 387 | measured ack + headers, plus estimated TLS/TCP framing (wire_size.json) |
 | `log_bytes_per_request` | 309 | measured 'ingest committed' JSON line (docs/reliability.md) + CloudWatch's 26 B per-event overhead |

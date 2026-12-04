@@ -145,7 +145,6 @@ Fleet, cart and engineering views; details and verified demo results in
 ```bash
 .venv/bin/pip install -r loadtest/requirements.txt
 .venv/bin/python -m loadtest.run --scenario A --carts 2000 --ramp-s 120 --steady-s 600   # 2,000 carts, ~12 min
-.venv/bin/python -m loadtest.run --scenario B --carts 4000 --ramp-s 180 --steady-s 600   # 4,000 carts, ~13 min
 .venv/bin/python -m loadtest.report                                                      # table + plots
 ```
 

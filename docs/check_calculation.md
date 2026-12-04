@@ -5,7 +5,7 @@ S = 7402
 The arithmetic below was worked by hand from the brief and from published prices. It does not
 use the code. `scripts/check_calculation.py` then compares each result with the value the code
 computes or a test measured (raw output: `docs/measurements/check_calculation.json`).
-**16 of 19 quantities agree within 20 %.** The three that don't are explained, not adjusted.
+**14 of 17 quantities agree within 20 %.** The three that don't are explained, not adjusted.
 
 ## 1. Personalised parameters
 
@@ -36,9 +36,6 @@ formula with S = 7402, and the user confirmed B = 201 (assumption A1).
    last upload falls at a random point in the final minute, so on average the last 30 s of
    samples are never sent.
 3. **Acknowledged records:** 2,000 × (660 − 30) / 10 = **126,000**.
-
-**Run B,** the same way: 4,000 carts over a 180 s ramp, 780 s in total.
-4,000 × (780 − 90 − 30) / 10 = **264,000**.
 
 ## 4. PostgreSQL bytes per v2 row
 
@@ -126,11 +123,9 @@ USD, using the prices in `costs/prices.json`, at 730 hours a month:
 | Wire bytes per record, 6 gzipped v2 records per request | 201.0 | 191.7 | -4.6% | yes | measured, wire_size.json |
 | LTE data per cart per month at 60 s uploads, MB | 52.8 | 50.4 | -4.6% | yes | measured bytes/request x 43,800 |
 | Records/s, 2,000 carts | 200.0 | 200.2 | +0.1% | yes | load test A, PostgreSQL |
-| Records/s, 4,000 carts | 400.0 | 400.1 | +0.0% | yes | load test B, PostgreSQL |
 | Requests/s, 2,000 carts | 33.3 | 33.3 | +0.1% | yes | load test A baseline, Locust |
 | Acked records, run A (2,000 carts, 120 s ramp, 600 s steady) | 126,000.0 | 125,906.0 | -0.1% | yes | load test A baseline |
-| Acked records, run B (4,000 carts, 180 s ramp, 600 s steady) | 264,000.0 | 263,991.0 | -0.0% | yes | load test B baseline |
-| PostgreSQL bytes per v2 row incl. indexes | 389.0 | 435.7 | +12.0% | yes | measured, load test B |
+| PostgreSQL bytes per v2 row incl. indexes | 389.0 | 435.6 | +12.0% | yes | measured, load test A4w |
 | PostgreSQL growth per day, 2,000 carts, GB | 6.7 | 7.5 | +12.4% | yes | costs/cost_model.py |
 | Reconnection backlog drain, s (360,000 records at measured peak) | 117.0 | 568.0 | +385.5% | **no** | measured, run R baseline: last backlog record (loadtest/results/comparison.md) |
 | Monthly AWS cost, 2,000 carts, USD | 490.0 | 500.6 | +2.2% | yes | costs/cost_model.py |

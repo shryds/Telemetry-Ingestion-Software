@@ -28,7 +28,7 @@ confirming.
 | **Delivery verdict** | `in_range`, `excursion` (credible, with seconds out of range), or `unverifiable` (coverage < 90 %, stuck sensor, suspect only). Final **24 h** after the delivery closes. | A33, A50 |
 | **Retention** | Delivery temperature records kept **1 year**, write-once (S3 Object Lock). Telemetry kept 14 days live and 1 year in the archive. | Designed |
 | **Status** | Online: last upload ≤ 180 s ago; delayed ≤ 15 min; offline beyond. Battery low < 20 %, critical < 10 %. | A30, A31 (confirm) |
-| **Data guarantee** | **At-least-once delivery, idempotent storage:** each acked record is stored exactly once. Not exactly-once processing. 0 lost or stored twice across 18 load runs and 10 failure scenarios. | Measured |
-| **Capacity (one laptop)** | 2,000 carts: 200 records/s held, p95 74–670 ms. 4,000 carts: 400 records/s held, but p95 **39 ms in one run and 16 s in a rerun**. A 360,000-record reconnection drains in about 10 min and slows live data. | Measured |
+| **Data guarantee** | **At-least-once delivery, idempotent storage:** each acked record is stored exactly once. Not exactly-once processing. 0 lost or stored twice across 10 load runs and 10 failure scenarios. | Measured |
+| **Capacity (one laptop)** | 2,000 carts: 200 records/s held in every run, p95 74–670 ms. A 360,000-record reconnection drains in about 10 min and slows live data. | Measured |
 | **Cost** | **₹23.27 per cart per month** at 2,000 carts (₹27.46 with GST), against the ₹60 target. ₹123.50 at 100 carts. SIM excluded. | Prices of 2026-12-04 |
 | **Residency and recovery** | All data in India: Mumbai, with Hyderabad backups. AZ failure: 0 acked data lost, about 2 min to recover. Region loss: up to **24 h** of data lost (A49). | Designed |

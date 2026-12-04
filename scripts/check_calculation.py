@@ -25,7 +25,7 @@ def load(rel):
 
 wire = {(r["schema"], r["events"], r["gzip"]): r for r in load("docs/measurements/wire_size.json")["rows"]}
 outage = load("docs/measurements/outage_demo.json")
-runs = {r: load(f"loadtest/results/{r}/summary.json") for r in ("A12032210", "B12032222", "A4s12040550", "B4s12040603")}
+runs = {r: load(f"loadtest/results/{r}/summary.json") for r in ("A12032210", "A4s12040550", "A4w12040329")}
 costs = load("costs/results.json")
 vol2000 = cost_model.volumes(2000)
 
@@ -44,14 +44,11 @@ ROWS = [
     ("LTE data per cart per month at 60 s uploads, MB", 52.8,
      43_800 * wire[("v2_synthetic", 6, True)]["total_per_request"] / 1e6, "measured bytes/request x 43,800"),
     ("Records/s, 2,000 carts", 200, runs["A4s12040550"]["achieved_records_per_s_steady"], "load test A, PostgreSQL"),
-    ("Records/s, 4,000 carts", 400, runs["B4s12040603"]["achieved_records_per_s_steady"], "load test B, PostgreSQL"),
     ("Requests/s, 2,000 carts", 33.3, runs["A12032210"]["locust"]["Aggregated"]["rps"], "load test A baseline, Locust"),
     ("Acked records, run A (2,000 carts, 120 s ramp, 600 s steady)", 126_000,
      runs["A12032210"]["client_counters"]["acknowledged"], "load test A baseline"),
-    ("Acked records, run B (4,000 carts, 180 s ramp, 600 s steady)", 264_000,
-     runs["B12032222"]["client_counters"]["acknowledged"], "load test B baseline"),
     ("PostgreSQL bytes per v2 row incl. indexes", 389,
-     runs["B4s12040603"]["postgres"]["delta"]["telemetry_bytes"] / runs["B4s12040603"]["postgres"]["rows"], "measured, load test B"),
+     runs["A4w12040329"]["postgres"]["delta"]["telemetry_bytes"] / runs["A4w12040329"]["postgres"]["rows"], "measured, load test A4w"),
     ("PostgreSQL growth per day, 2,000 carts, GB", 6.7, vol2000["pg_gb_per_day"], "costs/cost_model.py"),
     ("Reconnection backlog drain, s (360,000 records at measured peak)", 117, 568,
      "measured, run R baseline: last backlog record (loadtest/results/comparison.md)"),

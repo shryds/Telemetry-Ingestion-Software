@@ -77,24 +77,21 @@ def latency_history(run, name="Aggregated"):
         p95.append(float(r["95%"]))
     return xs, p50, p95
 
-ORDER = ("A", "B", "A1x", "B1x", "R", "A4w", "B4w", "A1x4w", "B1x4w", "R4w", "A4s", "B4s", "A1x4s", "B1x4s", "R4s")
+ORDER = ("A", "A1x", "R", "A4w", "A1x4w", "R4w", "A4s", "A1x4s", "R4s")
 CONFIG = {"": "1 uvicorn worker", "4w": "4 uvicorn workers (failed attempt)", "4s": "4 gunicorn workers + load shedding"}
 
 
-def throughput_plot(conn, runs, a, b, title, filename):
-    if a not in runs and b not in runs:
+def throughput_plot(conn, runs, label, title, filename):
+    if label not in runs:
         return
+    r = runs[label]
     fig, ax = plt.subplots(figsize=(9, 4))
-    for label, color in zip((a, b), SERIES):
-        if label not in runs:
-            continue
-        r = runs[label]
-        t0 = datetime.fromisoformat(r["started_at"]).timestamp()
-        xs, ys = rolling(db_series(conn, r["run_id"], t0))
-        ax.plot(xs, ys, color=color, linewidth=2, label=f"{r['config']['carts']:,} carts")
-        ax.axhline(r["expected_records_per_s"], color=INK2, linestyle="--", linewidth=1)
-        ax.annotate(f"expected {r['expected_records_per_s']:.0f}/s", (xs[-1] if xs else 0, r["expected_records_per_s"]),
-                    textcoords="offset points", xytext=(-4, 4), ha="right", fontsize=9, color=INK2)
+    t0 = datetime.fromisoformat(r["started_at"]).timestamp()
+    xs, ys = rolling(db_series(conn, r["run_id"], t0))
+    ax.plot(xs, ys, color=SERIES[0], linewidth=2, label=f"{r['config']['carts']:,} carts")
+    ax.axhline(r["expected_records_per_s"], color=INK2, linestyle="--", linewidth=1)
+    ax.annotate(f"expected {r['expected_records_per_s']:.0f}/s", (xs[-1] if xs else 0, r["expected_records_per_s"]),
+                textcoords="offset points", xytext=(-4, 4), ha="right", fontsize=9, color=INK2)
     style(ax, f"Records stored per second, trailing 60 s mean (PostgreSQL) — {title}", "records/s")
     ax.legend(frameon=False, loc="lower right")
     fig.tight_layout()
@@ -102,14 +99,12 @@ def throughput_plot(conn, runs, a, b, title, filename):
     plt.close(fig)
 
 
-def latency_plot(runs, a, b, title, filename):
-    if a not in runs and b not in runs:
+def latency_plot(runs, label, title, filename):
+    if label not in runs:
         return
     fig, ax = plt.subplots(figsize=(9, 4))
-    for label, color in zip((a, b), SERIES):
-        if label in runs:
-            xs, _, p95 = latency_history(runs[label])
-            ax.plot(xs, p95, color=color, linewidth=2, label=f"{runs[label]['config']['carts']:,} carts, p95")
+    xs, _, p95 = latency_history(runs[label])
+    ax.plot(xs, p95, color=SERIES[0], linewidth=2, label=f"{runs[label]['config']['carts']:,} carts, p95")
     style(ax, f"Request latency p95, 10 s windows (Locust) — {title}", "ms")
     ax.set_yscale("log")
     ax.legend(frameon=False)
@@ -119,7 +114,7 @@ def latency_plot(runs, a, b, title, filename):
 
 
 def latency_by_scenario(runs):
-    groups = [g for g in ("A", "B", "A1x", "B1x", "R") if g in runs or f"{g}4s" in runs]
+    groups = [g for g in ("A", "A1x", "R") if g in runs or f"{g}4s" in runs]
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8))
     width = 0.38
     for ax, pct in zip(axes, ("p50_ms", "p95_ms", "p99_ms")):
@@ -171,9 +166,10 @@ def main():
     runs = latest_runs()
     conn = psycopg.connect(database_url())
 
-    for suffix, title in (("", "1 API worker (baseline)"), ("4s", "4 workers + load shedding")):
-        throughput_plot(conn, runs, f"A{suffix}", f"B{suffix}", title, f"throughput_A_vs_B{suffix or '_baseline'}.png")
-        latency_plot(runs, f"A{suffix}", f"B{suffix}", title, f"latency_A_vs_B{suffix or '_baseline'}.png")
+    for suffix, title in (("", "1 API worker (baseline)"), ("4w", "4 uvicorn workers (failed attempt)"),
+                          ("4s", "4 workers + load shedding")):
+        throughput_plot(conn, runs, f"A{suffix}", title, f"throughput_A{suffix or '_baseline'}.png")
+        latency_plot(runs, f"A{suffix}", title, f"latency_A{suffix or '_baseline'}.png")
         if f"R{suffix}" in runs:
             burst_plot(conn, runs[f"R{suffix}"], title, f"reconnection_burst{suffix or '_baseline'}.png")
     latency_by_scenario(runs)

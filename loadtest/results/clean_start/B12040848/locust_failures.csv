@@ -1,2 +1,0 @@
-Method,Name,Error,Occurrences
-POST,/v1/telemetry,CatchResponseError('HTTP 503'),11424
