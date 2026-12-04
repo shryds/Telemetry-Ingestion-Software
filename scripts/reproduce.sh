@@ -42,7 +42,7 @@ step "7. Protocol wire size against B = 201"
 (cd backend && ../.venv/bin/python -m tools.wire_size >/dev/null) && echo "docs/measurements/wire_size.json written"
 
 step "8. Cost model (prices in costs/prices.json) and independent check calculation"
-$PY -m costs.cost_model | tail -4
+$PY -m costs.cost_model | grep "^| \*\*Per cart\*\*"   # 100 carts, then 2,000 carts
 $PY scripts/check_calculation.py | tail -4
 
 if [ "${LOADTEST:-0}" = 1 ]; then
