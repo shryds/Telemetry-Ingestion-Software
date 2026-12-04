@@ -6,6 +6,11 @@ import {
 import { api, qs, usePoll } from "../api";
 import { Badge, Status, Tile, ago, fmtClock, fmtCompressor, fmtDoor, fmtNum, fmtTime } from "../ui";
 
+const VERDICT_LABELS = {
+  excursion: "confirmed excursion", readings_in_range: "available readings in range (not proof for gaps)",
+  insufficient_data: "insufficient evidence", quality_suspect: "suspected sensor or data problem", no_data: "no data",
+};
+
 const RANGES = { "1h": 3600, "6h": 6 * 3600, "24h": 86400 };
 const REFRESH_MS = 15000;
 const SPEC = { min: 2, max: 8 };
@@ -196,7 +201,7 @@ function Deliveries({ items }) {
               {open === d.id ? (
                 <Status loading={rec.loading} error={rec.error}>
                   {rec.data && (
-                    <span><Badge value={rec.data.verdict} /> {fmtNum(rec.data.coverage * 100, 0)} % coverage
+                    <span><Badge value={rec.data.verdict} label={VERDICT_LABELS[rec.data.verdict]} /> {fmtNum(rec.data.coverage * 100, 0)} % coverage
                       {rec.data.reasons.length > 0 && <span className="muted"> · {rec.data.reasons.join("; ")}</span>}</span>
                   )}
                 </Status>

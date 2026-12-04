@@ -58,7 +58,7 @@ def _verdict(temps, flags=None):
 
 def test_verdict_in_range():
     v = _verdict([4.0 + (i % 5) * 0.1 for i in range(60)])
-    assert v["verdict"] == "in_range" and v["coverage"] == 1.0 and v["reasons"] == []
+    assert v["verdict"] == "readings_in_range" and v["coverage"] == 1.0 and v["reasons"] == []
 
 
 def test_verdict_excursion_takes_priority():
@@ -68,16 +68,36 @@ def test_verdict_excursion_takes_priority():
     assert any("stuck" in r for r in v["reasons"]), "other problems are still reported"
 
 
-def test_verdict_suspect_only_is_unverifiable_not_excursion():
+def test_verdict_suspect_only_is_quality_suspect_not_excursion():
     v = _verdict([4.1, 4.2, 38.5, 38.6, 4.3, 4.4], {2: ["suspect_step"], 4: ["suspect_step"]})
-    assert v["verdict"] == "unverifiable" and v["seconds_out_of_range"] == 0
+    assert v["verdict"] == "quality_suspect" and v["seconds_out_of_range"] == 0
 
 
 def test_verdict_low_coverage_and_stuck_sensor():
     r = series([4.0 + i * 0.01 for i in range(10)])
     v = delivery_verdict(r, T0, T0 + timedelta(seconds=200), 2, 8)
-    assert v["verdict"] == "unverifiable" and v["coverage"] == 0.5
-    assert _verdict([5.0] * 40)["verdict"] == "unverifiable"
+    assert v["verdict"] == "insufficient_data" and v["coverage"] == 0.5
+    assert _verdict([5.0] * 40)["verdict"] == "quality_suspect"
+
+
+def test_one_long_gap_is_insufficient_even_with_high_coverage():
+    # 10 h delivery, 92 % coverage, but one 48-minute hole: an excursion could hide in it.
+    temps = [4.0 + (i % 5) * 0.1 for i in range(3600)]
+    r = [x for i, x in enumerate(series(temps)) if not 1000 <= i < 1288]
+    v = delivery_verdict(r, T0, T0 + timedelta(seconds=36_000), 2, 8)
+    assert v["coverage"] > 0.9 and v["max_gap_s"] == 2890
+    assert v["verdict"] == "insufficient_data" and any("gap" in x for x in v["reasons"])
+
+
+def test_gap_at_the_end_of_the_window_counts():
+    r = series([4.0 + (i % 5) * 0.1 for i in range(60)])
+    v = delivery_verdict(r, T0, T0 + timedelta(seconds=10 * 60 + 400), 2, 8)
+    assert v["verdict"] == "insufficient_data" and v["max_gap_s"] == 410
+
+
+def test_unreliable_timestamps_are_quality_suspect():
+    v = _verdict([4.0 + (i % 5) * 0.1 for i in range(60)], {30: ["clock_ahead"]})
+    assert v["verdict"] == "quality_suspect" and any("timestamps" in x for x in v["reasons"])
 
 
 def test_verdict_no_data():
@@ -93,7 +113,7 @@ def test_window_inside_a_sensor_fault_is_still_suspect():
     eps = excursions_in_window(ctx, start, end, 2, 8)
     assert [(e["classification"], e["samples"], e["duration_s"]) for e in eps] == [("suspect", 50, 500)]
     v = delivery_verdict(ctx, start, end, 2, 8)
-    assert v["verdict"] == "unverifiable" and v["samples"] == 50 and v["seconds_out_of_range"] == 0
+    assert v["verdict"] == "quality_suspect" and v["samples"] == 50 and v["seconds_out_of_range"] == 0
 
 
 def test_window_clips_credible_excursion_to_its_bounds():

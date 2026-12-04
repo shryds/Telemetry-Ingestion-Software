@@ -13,6 +13,9 @@ INTERVAL = timedelta(seconds=10)
 CONTEXT = timedelta(hours=12)
 FLATLINE_MIN_SAMPLES = 30      # 5 min of identical values; healthy carts never exceed 5 (A11)
 MIN_COVERAGE = 0.9
+# An excursion shorter than this could fall entirely inside a gap (A54).
+MAX_GAP = timedelta(minutes=5)
+CLOCK_FLAGS = {"clock_unset", "clock_ahead", "clock_skew", "ts_regression", "ts_gap"}
 
 
 @dataclass
@@ -91,42 +94,56 @@ def flatlines(readings: list[Reading], min_samples: int = FLATLINE_MIN_SAMPLES) 
 def delivery_verdict(context: list[Reading], start: datetime, end: datetime, lo: float, hi: float) -> dict:
     """Summarise a delivery window; `context` may extend beyond it (see excursions_in_window).
 
-    Verdicts, in priority order:
+    Verdicts, in priority order. Only `excursion` is a finding about the goods; the absence of an
+    excursion is never reported as proof that they stayed in range.
 
-    excursion     a credible out-of-range episode occurred
-    unverifiable  coverage < 90 %, a stuck sensor, missing readings, or only suspect excursions
-    in_range      every reading present and inside the limits
-    no_data       no readings at all
+    excursion          a credible out-of-range episode occurred
+    quality_suspect    stuck sensor, suspect-only excursions, or unreliable timestamps
+    insufficient_data  coverage below 90 %, a gap longer than MAX_GAP, or readings without temperature
+    readings_in_range  every available reading is credible and in range, with no long gap
+    no_data            no readings at all
     """
     readings = [r for r in context if start <= r.device_ts < end]
     expected = max(1, int((end - start) / INTERVAL))
     temps = [r.cabin_temp_c for r in readings if r.cabin_temp_c is not None]
     eps, flats = excursions_in_window(context, start, end, lo, hi), flatlines(readings)
     credible = [e for e in eps if e["classification"] == "credible"]
-    reasons = []
-    if credible:
-        reasons.append(f"{len(credible)} credible excursion(s), {sum(e['duration_s'] for e in credible)} s out of range")
+    times = [start] + [r.device_ts for r in readings] + [end]
+    max_gap = max((b - a for a, b in zip(times, times[1:])), default=end - start)
     coverage = len(readings) / expected
-    if coverage < MIN_COVERAGE:
-        reasons.append(f"coverage {coverage:.0%} below {MIN_COVERAGE:.0%}")
+    clock = sorted({f for r in readings for f in r.flags if f in CLOCK_FLAGS})
+
+    findings, quality, missing = [], [], []
+    if credible:
+        findings.append(f"{len(credible)} credible excursion(s), {sum(e['duration_s'] for e in credible)} s out of range")
     if flats:
-        reasons.append(f"stuck sensor for {sum(f['samples'] for f in flats)} samples")
-    if len(temps) < len(readings):
-        reasons.append(f"{len(readings) - len(temps)} readings without temperature")
+        quality.append(f"stuck sensor for {sum(f['samples'] for f in flats)} samples")
     if any(e["classification"] == "suspect" for e in eps):
-        reasons.append("suspected sensor fault produced out-of-range readings")
+        quality.append("suspected sensor fault produced out-of-range readings")
+    if clock:
+        quality.append(f"unreliable timestamps ({', '.join(clock)})")
+    if coverage < MIN_COVERAGE:
+        missing.append(f"coverage {coverage:.0%} below {MIN_COVERAGE:.0%}")
+    if max_gap > MAX_GAP:
+        missing.append(f"longest gap without a reading {int(max_gap.total_seconds())} s (limit {int(MAX_GAP.total_seconds())} s)")
+    if len(temps) < len(readings):
+        missing.append(f"{len(readings) - len(temps)} readings without temperature")
 
     if not readings:
         verdict = "no_data"
     elif credible:
         verdict = "excursion"
-    elif reasons:
-        verdict = "unverifiable"
+    elif quality:
+        verdict = "quality_suspect"
+    elif missing:
+        verdict = "insufficient_data"
     else:
-        verdict = "in_range"
+        verdict = "readings_in_range"
+    reasons = findings + quality + missing
     return {
         "verdict": verdict, "reasons": reasons,
         "samples": len(readings), "expected_samples": expected, "coverage": round(min(coverage, 1.0), 4),
+        "max_gap_s": int(max_gap.total_seconds()),
         "min_c": min(temps, default=None), "max_c": max(temps, default=None),
         "mean_c": round(sum(temps) / len(temps), 2) if temps else None,
         "seconds_out_of_range": sum(e["duration_s"] for e in credible),

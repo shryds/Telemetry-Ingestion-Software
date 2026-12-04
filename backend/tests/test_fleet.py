@@ -216,10 +216,10 @@ def test_delivery_listing_filters(fleet):
 
 
 @pytest.mark.parametrize("cart_id,minutes,verdict", [
-    ("cart-ok", 60, "in_range"),
+    ("cart-ok", 60, "readings_in_range"),
     ("cart-warm", None, "excursion"),
-    ("cart-spike", None, "unverifiable"),
-    ("cart-stuck", None, "unverifiable"),
+    ("cart-spike", None, "quality_suspect"),
+    ("cart-stuck", None, "quality_suspect"),
 ])
 def test_temperature_record_verdicts(fleet, cart_id, minutes, verdict):
     end = T0 + timedelta(minutes=minutes) if minutes else None
@@ -241,12 +241,12 @@ def test_temperature_record_missing_delivery(db):
     assert client.get("/v1/deliveries/12345/temperature-record").status_code == 404
 
 
-def test_record_for_delivery_inside_sensor_fault_is_unverifiable(db):
+def test_record_for_delivery_inside_sensor_fault_is_quality_suspect(db):
     # A delivery window that starts after the fault's entry step and ends before its exit.
     load("cart-30", [3.6] * 10 + [38.5 + (i % 3) * 0.1 for i in range(200)] + [4.0] * 10)
     d = make_delivery("cart-30", T0 + timedelta(minutes=10), T0 + timedelta(minutes=30)).json()
     rec = client.get(f"/v1/deliveries/{d['id']}/temperature-record").json()
-    assert rec["verdict"] == "unverifiable"
+    assert rec["verdict"] == "quality_suspect"
     assert [e["classification"] for e in rec["excursions"]] == ["suspect"]
     params = {"from": iso(T0 + timedelta(minutes=10)), "to": iso(T0 + timedelta(minutes=30))}
     assert [e["classification"] for e in client.get("/v1/carts/cart-30/excursions", params=params).json()] == ["suspect"]

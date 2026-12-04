@@ -17,8 +17,8 @@ export function ago(seconds) {
 
 // Status colour never carries meaning alone: every badge has an icon and a label.
 const TONES = {
-  online: ["good", "●"], in_range: ["good", "●"], ok: ["good", "●"], credible: ["critical", "▲"],
-  delayed: ["warning", "◐"], low: ["warning", "▼"], suspect: ["serious", "?"], unverifiable: ["serious", "?"],
+  online: ["good", "●"], in_range: ["good", "●"], readings_in_range: ["good", "●"], ok: ["good", "●"], credible: ["critical", "▲"],
+  delayed: ["warning", "◐"], low: ["warning", "▼"], suspect: ["serious", "?"], quality_suspect: ["serious", "?"], insufficient_data: ["warning", "◐"],
   offline: ["critical", "○"], out_of_range: ["critical", "▲"], critical: ["critical", "▼"], excursion: ["critical", "▲"],
   stuck: ["serious", "="], unknown: ["neutral", "–"], no_data: ["neutral", "–"],
 };

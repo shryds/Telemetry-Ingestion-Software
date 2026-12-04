@@ -2869,7 +2869,15 @@
           },
           "verdict": {
             "type": "string",
-            "title": "Verdict"
+            "enum": [
+              "excursion",
+              "quality_suspect",
+              "insufficient_data",
+              "readings_in_range",
+              "no_data"
+            ],
+            "title": "Verdict",
+            "description": "Only 'excursion' is a finding about the goods. 'readings_in_range' means every available reading was credible and in range with no gap over 5 min; it is not proof for unobserved time."
           },
           "reasons": {
             "items": {
@@ -2889,6 +2897,10 @@
           "coverage": {
             "type": "number",
             "title": "Coverage"
+          },
+          "max_gap_s": {
+            "type": "integer",
+            "title": "Max Gap S"
           },
           "min_c": {
             "anyOf": [
@@ -2969,6 +2981,7 @@
           "samples",
           "expected_samples",
           "coverage",
+          "max_gap_s",
           "min_c",
           "max_c",
           "mean_c",

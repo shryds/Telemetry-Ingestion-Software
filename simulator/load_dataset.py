@@ -82,7 +82,7 @@ def main():
         for d in page:
             rec = api.get(f"/v1/deliveries/{d['id']}/temperature-record").json()
             verdicts[rec["verdict"]] += 1
-            if rec["verdict"] != "in_range":
+            if rec["verdict"] != "readings_in_range":
                 notable.append(f"{d['reference']}: {rec['verdict']} ({'; '.join(rec['reasons'])})")
     print(f"synthetic deliveries: {created} created, {existing} already present; verdicts {dict(verdicts)}")
     for line in sorted(notable):

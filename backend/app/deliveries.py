@@ -8,6 +8,7 @@ clock flags on the readings show when that time is untrustworthy. Deliveries cre
 demonstration are stored with synthetic=true and every response carries that flag.
 """
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -85,11 +86,14 @@ class TemperatureRecord(BaseModel):
     open: bool
     spec_min_c: float
     spec_max_c: float
-    verdict: str
+    verdict: Literal["excursion", "quality_suspect", "insufficient_data", "readings_in_range", "no_data"] = Field(
+        description="Only 'excursion' is a finding about the goods. 'readings_in_range' means every available reading "
+                    "was credible and in range with no gap over 5 min; it is not proof for unobserved time.")
     reasons: list[str]
     samples: int
     expected_samples: int
     coverage: float
+    max_gap_s: int
     min_c: float | None
     max_c: float | None
     mean_c: float | None
