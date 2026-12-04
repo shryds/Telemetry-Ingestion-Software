@@ -200,6 +200,8 @@ model and scripts, and that every submitted file name starts with `7402` and sou
 "Local startup". The archive holds only committed files: the dataset CSV is included (the other
 eight per-seed CSVs are not, and are not needed); `.env` is created from `.env.example`;
 `.venv/`, `node_modules/` and `report/build/` are recreated by the commands above.
+Everything rebuilds from the archive except the PDF: `report.build` stops with a message because
+the AI usage log is not in the archive. The submitted `7402_report.pdf` is the built copy.
 
 ## Repository layout
 
