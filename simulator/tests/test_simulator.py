@@ -228,3 +228,38 @@ def test_synthetic_v3_events_validate_and_v2_output_is_unchanged():
         assert b["compressor_state"] in (0, 1) and b["fan_state"] in (0, 1)
         assert (b["ts"], b["cabin_temp_1_c"], b["door_open"]) == (a["ts"], a["cabin_temp_c"], a["door_open"])
         assert b["compressor_state"] == int(a["compressor_on"])
+
+
+def test_carts_shed_together_retry_at_spread_times_after_retry_after(tmp_path):
+    first_retry = []
+    for n in range(50):
+        ob, server = Outbox(tmp_path / f"o{n}.db"), FakeServer()
+        ob.append(ev(0))
+        server.responses = [503]
+        up = Uploader(ob, f"cart-{n}", "http://test", client=httpx.Client(transport=httpx.MockTransport(server.handler)),
+                      rng=random.Random(n))
+        assert up.maybe_upload(0) == "http_503"
+        first_retry.append(up.next_attempt_at)
+    assert min(first_retry) >= 7, "Retry-After (7 s) is a minimum"
+    assert max(first_retry) <= 7 + 4, "first retry is bounded by Retry-After + 2 s x 2^1"
+    assert sum(t == 7 for t in first_retry) == 0, "max(Retry-After, jitter) sent all 50 back at exactly 7 s"
+    assert len({round(t, 2) for t in first_retry}) >= 40
+    assert max(first_retry) - min(first_retry) > 2
+
+
+def test_repeated_503s_keep_events_bound_the_delay_then_drain(path):
+    ob, server = Outbox(path), FakeServer()
+    for i in range(1200):
+        ob.append(ev(i))
+    server.responses = [503] * 15
+    up = uploader(ob, server, batch_size=500, drain_interval_s=5, max_backoff_s=300)
+    now = 0.0
+    for _ in range(15):
+        assert up.maybe_upload(now) == "http_503"
+        assert 7 <= up.next_attempt_at - now <= 7 + 300
+        assert ob.depth() == 1200
+        now = up.next_attempt_at
+    while ob.depth():
+        up.maybe_upload(now)
+        now += 5
+    assert len(server.stored) == 1200 and up.failures == 0

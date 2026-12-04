@@ -61,7 +61,9 @@ class Uploader:
     def _fail(self, now: float, reason: str, min_delay: float = 0.0) -> str:
         self.failures += 1
         self.counters["failed"] += 1
-        delay = max(min_delay, self.backoff())
+        # Jitter is added on top of the server's Retry-After: with max(), every cart shed at the
+        # same moment returned at exactly Retry-After seconds, together.
+        delay = min_delay + self.backoff()
         self.next_attempt_at = now + delay
         log.info("upload failed (%s); retry in %.1fs", reason, delay)
         return reason

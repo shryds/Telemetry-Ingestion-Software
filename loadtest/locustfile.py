@@ -12,7 +12,11 @@ BURST_CARTS carts start with BURST_BACKLOG records already buffered (a reconnect
 outage) and drain them in 500-record batches every 5 s, starting at a random moment within the
 first minute (backoff jitter), then continue normally.
 
-Configured by run.py through environment variables; counters are written to $OUT_DIR/counters.json.
+After SAMPLING_ENDS_AT (epoch s) carts stop sampling but keep uploading, so the drain phase that
+run.py adds lets pending records reach the server before reconciliation.
+
+Configured by run.py through environment variables; counters are written to $OUT_DIR/counters.json
+and per-cart state to $OUT_DIR/carts.json.
 """
 import gzip
 import itertools
@@ -32,6 +36,7 @@ SAMPLE_S = 10
 UPLOAD_S = float(os.environ.get("UPLOAD_INTERVAL_S", 60))
 BURST_CARTS = int(os.environ.get("BURST_CARTS", 0))
 BURST_BACKLOG = int(os.environ.get("BURST_BACKLOG", 1800))
+SAMPLING_ENDS_AT = float(os.environ.get("SAMPLING_ENDS_AT", "inf"))
 BATCH, DRAIN_S = 500, 5
 HEADERS = {"Content-Type": "application/json", "Content-Encoding": "gzip"}
 
@@ -49,7 +54,8 @@ class Cart(HttpUser):
         self.cart_id = f"{RUN}-{self.n:04d}"
         self.stream_id = str(uuid.uuid4())
         self.rng = random.Random(self.n)
-        self.seq, self.pending, self.failures = 0, [], 0
+        self.seq, self.pending, self.failures, self.acked_through = 0, [], 0, 0
+        self.rejected = Counter()
         self.temp = 4.0 + self.rng.random() * 2
         now = time.time()
         self.burst = self.n <= BURST_CARTS
@@ -62,7 +68,7 @@ class Cart(HttpUser):
             self.next_upload = now + self.rng.uniform(0, UPLOAD_S)
 
     def _sample_until(self, now: float):
-        while self.next_sample <= now:
+        while self.next_sample <= min(now, SAMPLING_ENDS_AT):
             self.seq += 1
             on = self.seq % 6 < 2
             self.temp = min(7.5, max(2.5, self.temp + (-0.04 if on else 0.02) + self.rng.gauss(0, 0.01)))
@@ -101,7 +107,9 @@ class Cart(HttpUser):
                 acked = statuses["stored"] + statuses["duplicate"]
                 totals["acknowledged"] += acked
                 if acked != len(batch):
+                    self.rejected.update({k: v for k, v in statuses.items() if k not in ("stored", "duplicate")})
                     r.failure(f"unexpected statuses {dict(statuses)}")
+                self.acked_through = batch[-1]["seq"]
                 del self.pending[:len(batch)]
                 self.failures = 0
                 r.success()
@@ -110,11 +118,11 @@ class Cart(HttpUser):
                 self.failures += 1
                 r.failure(f"HTTP {r.status_code}")
         if r.status_code != 200:
-            # Same rule as the gateway: the larger of Retry-After and full-jitter backoff.
+            # Same rule as the gateway: Retry-After plus full-jitter backoff, capped at 300 s.
             retry_after = float(r.headers.get("Retry-After", 0) or 0)
             if r.status_code == 503:
                 totals["shed_or_unavailable_503"] += 1
-            self.next_upload = time.time() + max(retry_after, self.rng.uniform(0, min(300, 2 * 2 ** self.failures)))
+            self.next_upload = time.time() + retry_after + self.rng.uniform(0, min(300, 2 * 2 ** self.failures))
         elif draining:
             self.next_upload = time.time() + DRAIN_S
         else:
@@ -127,3 +135,6 @@ def _write_counters(environment, **_):
     totals["carts_started"] = len(_carts)
     totals["pending_at_stop"] = sum(len(c.pending) for c in _carts)
     (out / "counters.json").write_text(json.dumps(dict(totals), indent=2) + "\n")
+    (out / "carts.json").write_text(json.dumps(
+        [{"cart_id": c.cart_id, "generated": c.seq, "acked_through": c.acked_through, "pending": len(c.pending),
+          "rejected": dict(c.rejected)} for c in _carts]) + "\n")
