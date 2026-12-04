@@ -6,10 +6,18 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–10 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+Status: **Stages 1–11 complete** (foundation, dataset analysis, telemetry protocol, idempotent
 ingestion, durable device outbox and simulator, fleet API, dashboard, end-to-end reliability tests,
-load testing, production architecture and cost model). The AWS production design is documented,
-not deployed.
+load testing, production architecture and cost model, submission package). The AWS production
+design is documented, not deployed. What was verified, and how: [`docs/submission_checklist.md`](docs/submission_checklist.md).
+
+| Document | Contents |
+|---|---|
+| [`report/report.md`](report/report.md) | Final report (built to PDF, ≤ 12 pages + appendices) |
+| [`docs/interface_note.md`](docs/interface_note.md) | One-page numbers for electronics and business |
+| [`docs/check_calculation.md`](docs/check_calculation.md) | Independent hand calculation vs code and measurements |
+| [`docs/cut_list.md`](docs/cut_list.md) | Prioritised cut list and the one-extra-week plan |
+| [`docs/assumptions.md`](docs/assumptions.md) | Assumptions log with reasons |
 
 ## Personalised parameters
 
@@ -165,6 +173,19 @@ Design, DR and data residency: [`docs/architecture.md`](docs/architecture.md). C
 sensitivity and exclusions: [`docs/costs.md`](docs/costs.md). Line items and every price with its
 SKU: [`costs/results.md`](costs/results.md).
 
+## Final report and submission package
+
+```bash
+.venv/bin/pip install -r report/requirements.txt
+.venv/bin/python scripts/check_calculation.py       # hand calculation vs code and measurements
+.venv/bin/python -m report.build                   # report/build/7402_report.pdf (needs Google Chrome)
+.venv/bin/python scripts/package_submission.py     # submission/ (run after committing)
+```
+
+The report build fails if the main body exceeds 12 pages. Its AI-usage appendix reads the local
+`docs/ai_usage.md`, which is not committed. The packaging script refuses a dirty working tree,
+and checks that every submitted file name starts with `7402` and that source files carry `S = 7402`.
+
 ## Repository layout
 
 ```
@@ -173,9 +194,10 @@ frontend/    React + Vite dashboard
 simulator/   cart gateway simulator with SQLite outbox   (Stage 5)
 loadtest/    Locust scenarios and raw results            (Stage 9)
 costs/       AWS price fetch, archive-size measurement, cost model (Stage 10)
+report/      final report source and PDF build             (Stage 11)
 analysis/    dataset analysis scripts and outputs        (Stage 2)
 docs/        assumptions log, AI usage log, design notes
-scripts/     seed check and submission packaging
+scripts/     seed check, check calculation, submission packaging
 dataset/     supplied telemetry; only telemetry_7402.csv is tracked
 ```
 
@@ -189,8 +211,11 @@ committed. It is never modified. SHA-256:
 
 The assignment requires every submitted filename to begin with `7402`. Python module names
 cannot start with a digit, and tools expect fixed names (`package.json`, `Dockerfile`,
-`docker-compose.yml`, `alembic.ini`). Development therefore uses conventional names, and a
-packaging script (Stage 11) produces `submission/` in which every top-level deliverable is
-prefixed (`7402_report.pdf`, `7402_README.md`, `7402_src.zip`, …). `S = 7402` appears at the top
-of every source and document file whose format allows comments; JSON files and the raw
-dataset cannot carry it.
+`docker-compose.yml`, `alembic.ini`). Development therefore uses conventional names, and
+`scripts/package_submission.py` produces `submission/`. In it, every file name starts with
+`7402` (`7402_report.pdf`, `7402_README.md`, `7402_source.zip`, …), and the source tree keeps its
+conventional names inside `7402_source.zip`, under a `7402_source/` folder.
+
+`S = 7402` appears at the top of every source and document file whose format allows a comment.
+The script checks this on every committed file. Exempt: JSON (including `package.json` and the
+lockfile), CSV, images, empty files and the `requirements*.txt` files.

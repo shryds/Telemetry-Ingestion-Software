@@ -1,0 +1,11 @@
+{
+  "generated": 125817,
+  "records_sent": 125884,
+  "requests": 21818,
+  "stored": 125793,
+  "acknowledged": 125793,
+  "failed_requests": 13,
+  "shed_or_unavailable_503": 13,
+  "carts_started": 2000,
+  "pending_at_stop": 24
+}

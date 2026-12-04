@@ -195,3 +195,43 @@ Every configuration and its results are kept.
 - **Locust is near its limit** in the unbatched 4,000-cart runs (84–91 % of a core), so those
   latencies partly include client-side delay.
 - **Not tested:** TLS. Real cellular latency and loss are not modelled.
+
+## Clean-start rerun (Stage 11)
+
+The README commands were rerun on 2026-12-04 in a fresh copy of the repository, with a fresh
+virtualenv, a fresh Compose project and an empty database volume. It used the same laptop and the
+final configuration (4 gunicorn workers + shedding). Raw outputs: `loadtest/results/clean_start/`.
+
+| Run | Records/s (PostgreSQL) | HTTP req/s | p50 / p95 / p99 ms | Failed (all 503 sheds) / total | Acked = rows = distinct | Gaps |
+|---|---:|---:|---|---|---|---:|
+| A, 2,000 carts, exact README command | **200.0** | 33.3 | 18 / 74 / 160 | 8 / 19,992 | 125,793 | 0 |
+| B, 4,000 carts, exact README command | **399.1** | 81.4 | 55 / **16,000** / 17,000 | 11,424 / 48,858 | 264,375 | 0 |
+| B, 4,000 carts, 120 s steady (smoke) | (window too short) | 90.3 | 1,100 / 10,000 / 11,000 | 3,473 / 10,812 | 71,712 | 0 |
+
+**Reproduced:**
+- **Throughput:** both targets.
+- **Integrity:** every acknowledged record stored once, no gaps.
+- **Scenario A:** its latency reproduced, and was better than the Stage 9 run.
+
+**Not reproduced: Scenario B's latency.** p95 was 16 s, against 39 ms in Stage 9.
+
+**What the API logs show:**
+- **The slowdown came in episodes.** In three windows of about one minute (08:53, 08:55–56,
+  08:59–09:00 UTC), server handler p50 rose from 9 ms to 190–290 ms, with a maximum of 2.9 s.
+  Between them, handler p50 was 9–14 ms.
+- **Autovacuum:** it processed the cart-state table at 08:52 and `telemetry` at 08:58, which may
+  explain two of the episodes. **Unproven.**
+- **Client latency far exceeded handler time.** The handler never took more than 3 s, while clients
+  saw a 16 s p95. Most of the client delay is therefore queueing before the handler and retries,
+  not database work.
+- **The retries synchronise.** Gateways and the Locust client wait `max(Retry-After, jitter)`.
+  For the first retries, the jitter (0–4 s) is below the fixed `Retry-After: 5`, so every shed cart
+  returns exactly 5 s later, all at once. The API log shows these waves, for example 1,113 sheds in
+  one 10 s bucket.
+
+  **This is a design flaw:** jitter should be added on top of `Retry-After`. It is now part of
+  cut list item 2.
+
+**Conclusion:** at 4,000 carts on this laptop, latency depends on transient database pauses,
+which the retry rule amplifies. **The Stage 9 p95 of 39 ms should not be quoted without this
+rerun.**
