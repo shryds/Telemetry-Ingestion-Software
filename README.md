@@ -181,9 +181,25 @@ SKU: [`costs/results.md`](costs/results.md).
 .venv/bin/python scripts/package_submission.py     # submission/ (run after committing)
 ```
 
-The report build fails if the main body exceeds 12 pages. Its AI-usage appendix reads the local
-`docs/ai_usage.md`, which is not committed. The packaging script refuses a dirty working tree,
-and checks that every submitted file name starts with `7402` and that source files carry `S = 7402`.
+The report build fails if the main body exceeds 12 pages. Its AI-usage appendix (Appendix F)
+reads the local `docs/ai_usage.md`, which is not committed: the log reaches the submission only
+inside the PDF. The packaging script refuses a dirty working tree, refuses a report older than the
+AI usage log, checks that the archive contains the dataset, OpenAPI spec, tests, results, cost
+model and scripts, and that every submitted file name starts with `7402` and source files carry
+`S = 7402`.
+
+**Submission contents** (`submission/`):
+
+| File | Contents |
+|---|---|
+| `7402_report.pdf` | Final report; appendices include the interface note, check calculation, cut list, assumptions and the AI usage log |
+| `7402_source.zip` | `git archive` of the final commit under `7402_source/`: all source, tests, docs, `docs/openapi.json`, load-test raw results, cost model and results, analysis outputs, scripts and `dataset/telemetry_7402.csv` |
+| `7402_README.md` | This file |
+
+**Reproducing from the archive:** unzip, `cd 7402_source`, then follow this README from
+"Local startup". The archive holds only committed files: the dataset CSV is included (the other
+eight per-seed CSVs are not, and are not needed); `.env` is created from `.env.example`;
+`.venv/`, `node_modules/` and `report/build/` are recreated by the commands above.
 
 ## Repository layout
 
@@ -214,6 +230,15 @@ cannot start with a digit, and tools expect fixed names (`package.json`, `Docker
 `scripts/package_submission.py` produces `submission/`. In it, every file name starts with
 `7402` (`7402_report.pdf`, `7402_README.md`, `7402_source.zip`, …), and the source tree keeps its
 conventional names inside `7402_source.zip`, under a `7402_source/` folder.
+
+**Exceptions to the prefix rule** (all inside `7402_source.zip`, needed to run the code):
+- Python packages and modules (`backend/app/`, `simulator/`, `loadtest/`, `costs/`, `report/`,
+  `scripts/`): a module name cannot start with a digit;
+- `Dockerfile`, `docker-compose.yml`, `alembic.ini`, `alembic/versions/*`, `package.json`,
+  `package-lock.json`, `vite.config.js`, `requirements*.txt`, `.env.example`, `.gitignore`:
+  names the tools look up;
+- `dataset/telemetry_7402.csv`, docs, tests and results keep their repository paths, which the
+  code and the README links refer to.
 
 `S = 7402` appears at the top of every source and document file whose format allows a comment.
 The script checks this on every committed file. Exempt: JSON (including `package.json` and the

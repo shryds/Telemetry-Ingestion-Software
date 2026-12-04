@@ -20,7 +20,7 @@ partial or failed, the row says so.
 | 9 | One-page interface note | ✅ | `docs/interface_note.md` | Prints on 1 page |
 | 10 | Prioritised cut list and one-week plan | ✅ | `docs/cut_list.md` | Review |
 | 11 | Independent check calculation | ✅ | `docs/check_calculation.md` | `scripts/check_calculation.py`: 15/18 within 20 %; the 3 outside are explained |
-| 12 | AI usage log | ✅ | `submission/7402_ai_usage.md`, report Appendix F | Kept local by the user's decision; copied into the package |
+| 12 | AI usage log | ✅ | `7402_report.pdf`, Appendix F | Kept local (uncommitted) by the user's decision and reviewed by the user; included only in the PDF. The packaging script refuses a report older than the log |
 | 13 | Reproducible source and README | ✅, with caveats below | `README.md` | Clean-start check below |
 | 14 | Final report ≤ 12 pages excluding appendices | ✅ | `submission/7402_report.pdf` | `report/build.py` counts pages and fails over 12; see the build output below |
 
@@ -82,5 +82,5 @@ partial or failed, the row says so.
 | Registry consistency (`tools.check_registry`, development database) | ✅ 3,313,754 telemetry rows = registry rows; 0 missing, 0 hash mismatches |
 | 2,000-cart run A12041047, reconciled per identity | 199.2 records/s; 131,699 generated = persisted = acknowledged; 0 unaccounted; p95 3.7 s |
 | Report build | ✅ Main body 9 pages (limit 12) + 13 appendix pages |
-| Package checks | `scripts/package_submission.py`, run on the final commit; it fails if any check fails |
+| Package checks | `scripts/package_submission.py` on the final commit: 3 files (`7402_report.pdf`, `7402_source.zip`, `7402_README.md`); it checks that the archive contains the dataset, OpenAPI spec, tests, results, cost model and scripts |
 

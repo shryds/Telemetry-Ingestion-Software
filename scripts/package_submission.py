@@ -1,5 +1,9 @@
 # S = 7402
-"""Build submission/: every deliverable as a top-level file whose name begins with 7402.
+"""Build submission/: the three files submitted, each beginning with 7402.
+
+    7402_report.pdf   the report; Appendix F is the AI usage log (docs/ai_usage.md, local)
+    7402_source.zip   `git archive HEAD`: source, tests, docs, OpenAPI, dataset CSV, results, scripts
+    7402_README.md    the README
 
     .venv/bin/python -m report.build                 # first: report/build/7402_report.pdf
     .venv/bin/python scripts/package_submission.py
@@ -7,8 +11,8 @@
 Python modules cannot start with a digit, and tools need fixed names (Dockerfile, package.json,
 alembic.ini), so the source tree keeps conventional names inside 7402_source.zip, under a
 7402_source/ folder. The source archive is `git archive HEAD`, so commit first; the script
-refuses to package a dirty tree. The AI usage log is local and uncommitted, so it is copied
-from docs/ai_usage.md.
+refuses to package a dirty tree. The AI usage log is local and uncommitted; it reaches the
+submission only through the report's appendix, so build the report after reviewing it.
 
 Checks performed, and the build fails if any fails:
 - every file in submission/ begins with 7402;
@@ -28,26 +32,9 @@ OUT = ROOT / "submission"
 COPY = {
     "7402_README.md": "README.md",
     "7402_report.pdf": "report/build/7402_report.pdf",
-    "7402_openapi.json": "docs/openapi.json",
-    "7402_api.md": "docs/api.md",
-    "7402_assumptions.md": "docs/assumptions.md",
-    "7402_interface_note.md": "docs/interface_note.md",
-    "7402_check_calculation.md": "docs/check_calculation.md",
-    "7402_cut_list.md": "docs/cut_list.md",
-    "7402_architecture.md": "docs/architecture.md",
-    "7402_cost_analysis.md": "docs/costs.md",
-    "7402_cost_model.md": "costs/results.md",
-    "7402_loadtest.md": "docs/loadtest.md",
-    "7402_benchmark_comparison.md": "loadtest/results/comparison.md",
-    "7402_dataset_findings.md": "docs/dataset_findings.md",
-    "7402_ai_usage.md": "docs/ai_usage.md",
-    "7402_submission_checklist.md": "docs/submission_checklist.md",
 }
-ZIPS = {
-    "7402_dataset_analysis_outputs.zip": ["analysis/output"],
-    "7402_benchmark_raw_results.zip": ["loadtest/results"],
-    "7402_benchmark_plots.zip": ["loadtest/results/plots"],
-}
+REQUIRED_IN_SOURCE = ["dataset/telemetry_7402.csv", "docs/openapi.json", "docs/check_calculation.md",
+                      "costs/results.md", "loadtest/results/comparison.md", "backend/tests", "e2e", "scripts"]
 EXEMPT_SUFFIXES = {".json", ".csv", ".png", ".jpg", ".svg", ".ico", ".lock", ".gitkeep"}
 EXEMPT_NAMES = {"package-lock.json", "package.json", "requirements.txt", "requirements-dev.txt", ".gitkeep"}
 
@@ -80,14 +67,14 @@ def main():
     head = git("rev-parse", "--short", "HEAD").strip()
     subprocess.run(["git", "archive", "--format=zip", "--prefix=7402_source/", "-o", str(OUT / "7402_source.zip"), "HEAD"],
                    cwd=ROOT, check=True)
-    for name, dirs in ZIPS.items():
-        with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_DEFLATED) as z:
-            for d in dirs:
-                for f in sorted((ROOT / d).rglob("*")):
-                    if f.is_file():
-                        z.write(f, f"{name[:-4]}/{f.relative_to(ROOT / d)}")
+    with zipfile.ZipFile(OUT / "7402_source.zip") as z:
+        names = z.namelist()
+    missing_src = [r for r in REQUIRED_IN_SOURCE if not any(n.startswith(f"7402_source/{r}") for n in names)]
 
     errors = [f.name for f in OUT.iterdir() if not f.name.startswith("7402")]
+    errors += [f"not in 7402_source.zip: {m}" for m in missing_src]
+    if (ROOT / "docs/ai_usage.md").stat().st_mtime > (ROOT / "report/build/7402_report.pdf").stat().st_mtime:
+        errors.append("docs/ai_usage.md is newer than the report: rebuild it (python -m report.build)")
     errors += [f"{f.name}: no 'S = 7402' on line 1" for f in OUT.glob("*.md") if not f.read_text().startswith("S = 7402")]
     checked, missing = header_audit()
     errors += [f"source file without S = 7402 header: {m}" for m in missing]
