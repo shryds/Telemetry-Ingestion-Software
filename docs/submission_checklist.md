@@ -16,7 +16,7 @@ partial or failed, the row says so.
 | 5 | Load test at 2,000 carts, executed | ✅ | `docs/loadtest.md`, `loadtest/results/` | 9 Stage 9 runs, plus 1 clean-start run |
 | 6 | Cost per cart in INR at 100 and 2,000 carts | ✅ | `docs/costs.md`, `costs/results.md` | Recomputed in the clean start: identical. A live refetch of prices gave the same ₹123.50 / ₹23.27. |
 | 7 | Data-residency design | ✅ (designed, not deployed) | `docs/architecture.md` | Review only; nothing deployed |
-| 8 | Assumptions log with reasons | ✅ | `docs/assumptions.md` | A1–A50 |
+| 8 | Assumptions log with reasons | ✅ | `docs/assumptions.md` | A1–A53 |
 | 9 | One-page interface note | ✅ | `docs/interface_note.md` | Prints on 1 page |
 | 10 | Prioritised cut list and one-week plan | ✅ | `docs/cut_list.md` | Review |
 | 11 | Independent check calculation | ✅ | `docs/check_calculation.md` | `scripts/check_calculation.py`: 14/17 within 20 %; the 3 outside are explained |

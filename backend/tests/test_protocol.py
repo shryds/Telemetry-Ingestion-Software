@@ -82,7 +82,7 @@ def test_payload_hash_ignores_schema_version_and_number_formatting():
     assert a.payload_hash == b.payload_hash
 
 
-@pytest.mark.parametrize("version", [0, 3, 99, "1", None, True])
+@pytest.mark.parametrize("version", [0, 4, 99, "1", None, True])
 def test_unsupported_schema_version_is_retryable(version):
     e = v1(1, schema_version=version)
     if version is None:
@@ -223,3 +223,74 @@ def test_temperature_step_between_consecutive_samples_is_flagged():
 def test_temperature_step_across_a_seq_gap_is_not_flagged():
     p = parse(batch([v1(1, -600, cabin_temp_c=3.6), v1(50, -110, cabin_temp_c=12.0)]))
     assert all(e.flags == [] for e in p.events)
+
+
+def v3(seq, ts_offset_s=0, **over):
+    e = {"schema_version": 3, "seq": seq, "boot": 3, "ts": NOW_MS - 60_000 + ts_offset_s * 1000,
+         "cabin_temp_1_c": 4.9, "cabin_temp_2_c": 5.3, "door_open": False, "compressor_state": 2, "fan_state": 3,
+         "battery_v": 24.1, "battery_a": -12.5, "soc_pct": 87.5, "fault_bits": 0x0104, "gps_speed_kmh": 18.4,
+         "lat": 12.97, "lon": 77.59}
+    return e | over
+
+
+def test_v1_and_v2_payload_hashes_unchanged_by_v3():
+    from app.protocol import EventV1, EventV2, payload_hash
+    e1 = {"schema_version": 1, "seq": 7, "boot": 1, "ts": 1764547200000, "cabin_temp_c": 4.94, "door_open": False,
+          "compressor_on": True, "soc_pct": 97.5}
+    e2 = {"schema_version": 2, "seq": 8, "boot": 1, "ts": 1764547210000, "cabin_temp_c": None, "door_open": True,
+          "compressor_on": False, "soc_pct": 97.0, "probe_temp_c": 5.1, "battery_v": 51.2, "battery_a": -6.4,
+          "lat": 12.97, "lon": 77.59, "rssi_dbm": -85, "fault_codes": ["E12"]}
+    # Values computed with the protocol module before v3 existed.
+    assert payload_hash(EventV1.model_validate(e1)) == "9b055c3035d0a4fd8ebb40da338cd8dd9353fa22279c94cef740b9a02a9a42b1"
+    assert payload_hash(EventV2.model_validate(e2)) == "5d3443dc598e5d723264da98a4bb1908e5416118862f095bb251f4207f27b79f"
+
+
+def test_v3_maps_can_signals_to_stored_columns():
+    p = parse(batch([v3(1)]))
+    assert p.results == []
+    e = p.events[0]
+    assert (e.cabin_temp_c, e.cabin_temp_2_c) == (4.9, 5.3)
+    assert (e.compressor_state, e.fan_state, e.fault_bits, e.gps_speed_kmh) == (2, 3, 0x0104, 18.4)
+    assert e.compressor_on is None, "the boolean is not derived from the raw state"
+
+
+def test_v3_missing_frames_are_null_not_defaults():
+    p = parse(batch([{"schema_version": 3, "seq": 1, "boot": 0, "ts": NOW_MS}]))
+    e = p.events[0]
+    assert p.results == []
+    assert [getattr(e, k) for k in ("cabin_temp_c", "cabin_temp_2_c", "door_open", "compressor_state", "fan_state",
+                                    "soc_pct", "battery_v", "fault_bits", "gps_speed_kmh")] == [None] * 9
+
+
+@pytest.mark.parametrize("state", [0, 1, 2, 3])
+def test_v3_accepts_every_two_bit_state(state):
+    p = parse(batch([v3(1, compressor_state=state, fan_state=state)]))
+    assert p.results == [] and p.events[0].compressor_state == state == p.events[0].fan_state
+
+
+@pytest.mark.parametrize("field,value", [
+    ("compressor_state", 4), ("fan_state", -1), ("compressor_state", True), ("fan_state", 1.0),
+    ("cabin_temp_1_c", -40.1), ("battery_v", 25.6), ("soc_pct", 128.0), ("fault_bits", 0x10000),
+    ("battery_a", -3276.9), ("gps_speed_kmh", -0.1), ("compressor_on", True),
+])
+def test_v3_rejects_values_outside_the_can_encoding(field, value):
+    p = parse(batch([v3(1, **{field: value})]))
+    assert status_of(p) == {0: EventStatus.INVALID}
+
+
+def test_v3_accepts_values_the_can_encoding_can_represent():
+    p = parse(batch([v3(1, cabin_temp_1_c=-40.0, cabin_temp_2_c=6513.5, soc_pct=127.5, battery_v=25.5,
+                        battery_a=-3276.8, fault_bits=0xFFFF)]))
+    assert p.results == []
+
+
+def test_v3_hash_covers_new_signals():
+    a = parse(batch([v3(1)])).events[0].payload_hash
+    b = parse(batch([v3(1, fan_state=1)])).events[0].payload_hash
+    c = parse(batch([v3(1, cabin_temp_2_c=5.4)])).events[0].payload_hash
+    assert len({a, b, c}) == 3
+
+
+def test_mixed_v1_v2_v3_batch():
+    p = parse(batch([v1(1), v2(2, 10), v3(3, 20)]))
+    assert p.results == [] and [e.schema_version for e in p.events] == [1, 2, 3]

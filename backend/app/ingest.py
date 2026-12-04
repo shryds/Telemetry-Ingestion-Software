@@ -22,7 +22,8 @@ from .db import SessionLocal
 from .metrics import ingest_metrics
 from .models import Cart, IngestConflict, Telemetry
 from .protocol import (
-    BatchAck, BatchError, EventResult, EventStatus, ParsedBatch, TelemetryEvent, decode_body, pair_flags, parse_batch,
+    SCHEMAS, BatchAck, BatchEnvelope, BatchError, EventResult, EventStatus, ParsedBatch, TelemetryEvent, decode_body,
+    pair_flags, parse_batch,
 )
 
 log = logging.getLogger(__name__)
@@ -33,7 +34,8 @@ router = APIRouter()
 _inflight = threading.BoundedSemaphore(settings.ingest_max_inflight)
 
 LATEST_COLUMNS = ("latest_stream_id", "latest_seq", "latest_device_ts", "latest_received_at",
-                  "cabin_temp_c", "door_open", "compressor_on", "soc_pct", "latest_flags")
+                  "cabin_temp_c", "door_open", "compressor_on", "soc_pct", "latest_flags",
+                  "cabin_temp_2_c", "compressor_state", "fan_state", "fault_bits")
 
 
 def _flag_against_stored_predecessor(session: Session, events: list[TelemetryEvent], interval_s: int) -> None:
@@ -63,7 +65,9 @@ def update_cart_state(session: Session, cart_id: str, received_at: datetime, new
         latest |= {"latest_stream_id": newest.stream_id, "latest_seq": newest.seq,
                    "latest_device_ts": newest.device_ts, "latest_received_at": newest.received_at,
                    "cabin_temp_c": newest.cabin_temp_c, "door_open": newest.door_open,
-                   "compressor_on": newest.compressor_on, "soc_pct": newest.soc_pct, "latest_flags": newest.flags}
+                   "compressor_on": newest.compressor_on, "soc_pct": newest.soc_pct, "latest_flags": newest.flags,
+                   "cabin_temp_2_c": newest.cabin_temp_2_c, "compressor_state": newest.compressor_state,
+                   "fan_state": newest.fan_state, "fault_bits": newest.fault_bits}
 
     stmt = insert(Cart).values(cart_id=cart_id, first_seen_at=received_at, last_received_at=received_at, **latest)
     new = stmt.excluded
@@ -134,6 +138,14 @@ async def _raw_body(request: Request) -> bytes:
     return await request.body()
 
 
+def _request_schema() -> dict:
+    # The body is read as raw bytes (it may be gzipped), so FastAPI cannot infer its schema.
+    schema = BatchEnvelope.model_json_schema()
+    schema["properties"]["events"]["items"] = {"oneOf": [m.model_json_schema() for m in SCHEMAS.values()]}
+    return {"requestBody": {"required": True, "description": "JSON, optionally sent with Content-Encoding: gzip",
+                            "content": {"application/json": {"schema": schema}}}}
+
+
 def _ms(started: float) -> float:
     return round((time.perf_counter() - started) * 1000, 1)
 
@@ -144,6 +156,7 @@ def get_session():
 
 
 @router.post("/v1/telemetry", response_model=BatchAck, response_model_exclude_none=True,
+             openapi_extra=_request_schema(),
              responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {"description": "Storage unavailable or server overloaded; nothing stored, retry after Retry-After"}})
 def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Header(None),
            session: Session = Depends(get_session)):

@@ -35,7 +35,7 @@ def build_source(args, outbox: Outbox):
         return DatasetSource(args.dataset, args.dataset_cart, int(base_ms))
     faults = {k: v for k, v in (("step", args.fault_step), ("stuck_at", args.fault_stuck_at),
                                 ("clock_jump", args.fault_clock_jump)) if v is not None}
-    return SyntheticSource(args.seed, int(base_ms), **faults)
+    return SyntheticSource(args.seed, int(base_ms), schema_version=args.schema_version, **faults)
 
 
 def run(args) -> dict:
@@ -87,6 +87,7 @@ def parse_args(argv=None):
     p.add_argument("--dataset", default=str(DEFAULT_DATASET))
     p.add_argument("--dataset-cart", type=int, default=1)
     p.add_argument("--seed", type=int, default=7402)
+    p.add_argument("--schema-version", type=int, choices=(2, 3), default=2, help="synthetic source only")
     p.add_argument("--base-ms", type=int, help="device time of sample 0 (epoch ms); default now (dataset: now - 13 h)")
     p.add_argument("--fault-step", type=lambda s: tuple(float(x) if "." in x else int(x) for x in s.split(",")),
                    help="pos,samples,delta_c")

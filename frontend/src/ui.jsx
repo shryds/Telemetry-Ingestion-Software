@@ -3,6 +3,10 @@ export const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString() : "—");
 export const fmtClock = (ms) =>
   new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 export const fmtNum = (v, digits = 1, unit = "") => (v == null ? "—" : `${v.toFixed(digits)}${unit}`);
+// v1/v2 report the compressor as on/off; v3 reports the raw 2-bit CAN state, whose meanings are unspecified.
+export const fmtCompressor = (c) =>
+  c.compressor_on != null ? (c.compressor_on ? "on" : "off") : c.compressor_state != null ? `state ${c.compressor_state}` : "—";
+export const fmtDoor = (v) => (v == null ? "—" : v ? "open" : "closed");
 
 export function ago(seconds) {
   if (seconds == null) return "—";

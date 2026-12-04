@@ -39,3 +39,8 @@ def test_ingest_logs_one_json_line_with_request_id(db, capsys):
     entry = next(l for l in lines if l["msg"] == "ingest committed")
     assert entry["request_id"] == "req-42" and entry["cart_id"] == "log-cart"
     assert entry["counts"] == {"duplicate": 1, "stored": 1} and entry["events"] == 2
+
+
+def test_committed_openapi_spec_matches_the_code():
+    from tools.export_openapi import OUT
+    assert json.loads(OUT.read_text()) == json.loads(json.dumps(app.openapi())), "run: python -m tools.export_openapi"

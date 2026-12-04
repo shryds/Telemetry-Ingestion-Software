@@ -4,7 +4,7 @@ import {
   Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { api, qs, usePoll } from "../api";
-import { Badge, Status, Tile, ago, fmtClock, fmtNum, fmtTime } from "../ui";
+import { Badge, Status, Tile, ago, fmtClock, fmtCompressor, fmtDoor, fmtNum, fmtTime } from "../ui";
 
 const RANGES = { "1h": 3600, "6h": 6 * 3600, "24h": 86400 };
 const REFRESH_MS = 15000;
@@ -41,7 +41,7 @@ export default function Cart({ cartId, initialRange }) {
 
   const points = (series.data ?? []).map((b) => ({
     t: new Date(b.bucket_start).getTime(), avg: b.temp_avg_c, min: b.temp_min_c, max: b.temp_max_c,
-    soc: b.soc_min_pct, duty: Math.round(b.compressor_duty * 100), door: b.door_open_samples, flagged: b.flagged_samples,
+    soc: b.soc_min_pct, duty: b.compressor_duty == null ? null : Math.round(b.compressor_duty * 100), door: b.door_open_samples, flagged: b.flagged_samples,
   }));
 
   return (
@@ -52,7 +52,8 @@ export default function Cart({ cartId, initialRange }) {
         {d && (
           <>
             <section className="tiles">
-              <Tile label="Cabin" value={fmtNum(d.cabin_temp_c, 2, " °C")} sub={<Badge value={d.temp_status} />} />
+              <Tile label="Cabin" value={fmtNum(d.cabin_temp_c, 2, " °C")}
+                sub={<>{<Badge value={d.temp_status} />}{d.cabin_temp_2_c != null && ` sensor 2: ${fmtNum(d.cabin_temp_2_c, 2, " °C")}`}</>} />
               <Tile label="Connectivity" value={<Badge value={d.connectivity.status} />}
                 sub={`last contact ${ago(d.connectivity.seconds_since_contact)}`} />
               <Tile label="Battery" value={fmtNum(d.battery.soc_pct, 1, " %")}
@@ -62,7 +63,8 @@ export default function Cart({ cartId, initialRange }) {
               <Tile label="Sensor" value={d.sensor.stuck ? <Badge value="stuck" label="stuck" /> : <Badge value="ok" label="responding" />}
                 sub={`${d.sensor.identical_recent_samples} identical latest readings`} />
               <Tile label="Door / compressor"
-                value={`${d.door_open ? "open" : "closed"} / ${d.compressor_on ? "on" : "off"}`} />
+                value={`${fmtDoor(d.door_open)} / ${fmtCompressor(d)}`}
+                sub={d.fan_state != null ? `fan state ${d.fan_state}${d.fault_bits ? ` · fault bits 0x${d.fault_bits.toString(16).padStart(4, "0")}` : ""}` : null} />
             </section>
             <dl className="times">
               <dt>Latest reading (device clock)</dt><dd>{fmtTime(d.connectivity.latest_event_at)}</dd>

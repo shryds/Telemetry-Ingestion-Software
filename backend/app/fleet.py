@@ -59,6 +59,10 @@ class CartSummary(BaseModel):
     temp_status: TempStatus
     door_open: bool | None
     compressor_on: bool | None
+    cabin_temp_2_c: float | None = None
+    compressor_state: int | None = None
+    fan_state: int | None = None
+    fault_bits: int | None = None
     battery: Battery
     latest_flags: list[str]
 
@@ -110,12 +114,20 @@ class TelemetryPoint(BaseModel):
     device_ts: datetime
     received_at: datetime
     cabin_temp_c: float | None
-    door_open: bool
-    compressor_on: bool
-    soc_pct: float
+    door_open: bool | None
+    compressor_on: bool | None
+    soc_pct: float | None
+    cabin_temp_2_c: float | None = None
+    compressor_state: int | None = None
+    fan_state: int | None = None
+    fault_bits: int | None = None
     probe_temp_c: float | None = None
     ambient_temp_c: float | None = None
     battery_v: float | None = None
+    battery_a: float | None = None
+    lat: float | None = None
+    lon: float | None = None
+    gps_speed_kmh: float | None = None
     rssi_dbm: int | None = None
     delivery_id: str | None = None
     flags: list[str]
@@ -134,7 +146,7 @@ class SeriesBucket(BaseModel):
     temp_max_c: float | None
     soc_min_pct: float | None
     door_open_samples: int
-    compressor_duty: float
+    compressor_duty: float | None
     flagged_samples: int
 
 
@@ -176,7 +188,8 @@ def _summary(c: Cart, now: datetime, connectivity: str, temp: str, battery: str)
                          "seconds_since_contact": int((now - c.last_received_at).total_seconds()),
                          "latest_event_at": c.latest_device_ts, "data_lag_s": lag},
         "cabin_temp_c": c.cabin_temp_c, "temp_status": temp, "door_open": c.door_open,
-        "compressor_on": c.compressor_on, "battery": {"soc_pct": c.soc_pct, "level": battery},
+        "compressor_on": c.compressor_on, "cabin_temp_2_c": c.cabin_temp_2_c, "compressor_state": c.compressor_state,
+        "fan_state": c.fan_state, "fault_bits": c.fault_bits, "battery": {"soc_pct": c.soc_pct, "level": battery},
         "latest_flags": c.latest_flags or [],
     }
 
@@ -391,7 +404,7 @@ def telemetry_series(
         .where(Telemetry.cart_id == cart_id, Telemetry.device_ts >= start, Telemetry.device_ts < end)
         .group_by("b").order_by("b")).all()
     return [SeriesBucket(bucket_start=b, samples=n, temp_min_c=lo, temp_avg_c=round(avg, 3) if avg is not None else None,
-                         temp_max_c=hi, soc_min_pct=soc, door_open_samples=door, compressor_duty=round(duty or 0, 3),
+                         temp_max_c=hi, soc_min_pct=soc, door_open_samples=door, compressor_duty=round(duty, 3) if duty is not None else None,
                          flagged_samples=flagged)
             for b, n, lo, avg, hi, soc, door, duty, flagged in rows]
 

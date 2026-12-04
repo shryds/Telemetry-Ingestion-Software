@@ -22,7 +22,7 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 | 5 | Load test at 2,000 carts, executed | **Done**: 200.2 records/s, p95 670 ms | §7–8 |
 | 6 | ₹ per cart per month at 100 and 2,000 carts | **Done**: ₹123.50 and **₹23.27** | §10 |
 | 7 | Data-residency design | **Done** (designed) | §9 |
-| 8 | Assumptions log | **Done**: A1–A50 | Appendix D |
+| 8 | Assumptions log | **Done**: A1–A53 | Appendix D |
 | 9 | Interface note | **Done** | §11 |
 | 10 | Prioritised cut list | **Done**, including a one-week plan | §12 |
 | 11 | Independent check calculation | **Done**: 14/17 within 20 %; 3 explained | §11, Appendix B |

@@ -216,3 +216,15 @@ def test_replay_of_last_acked_batch_is_all_duplicates(path):
     assert up.maybe_upload(0) == "sent" and up.last_outcome == "sent"
     assert up.replay_last() == {"duplicate": 4}
     assert ob.depth() == 0 and len(server.stored) == 4
+
+
+def test_synthetic_v3_events_validate_and_v2_output_is_unchanged():
+    v2 = [e for _, e in SyntheticSource(1, 0, limit=500).samples()]
+    v3 = [e for _, e in SyntheticSource(1, 0, limit=500, schema_version=3).samples()]
+    assert v2[:3] == [e for _, e in SyntheticSource(1, 0, limit=3).samples()]
+    for a, b in zip(v2, v3):
+        assert b["schema_version"] == 3 and "compressor_on" not in b and "cabin_temp_c" not in b
+        assert 0 <= b["battery_v"] <= 25.5 and 0 <= b["soc_pct"] <= 127.5 and b["soc_pct"] * 2 == int(b["soc_pct"] * 2)
+        assert b["compressor_state"] in (0, 1) and b["fan_state"] in (0, 1)
+        assert (b["ts"], b["cabin_temp_1_c"], b["door_open"]) == (a["ts"], a["cabin_temp_c"], a["door_open"])
+        assert b["compressor_state"] == int(a["compressor_on"])

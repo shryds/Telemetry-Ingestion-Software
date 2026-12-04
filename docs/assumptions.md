@@ -54,3 +54,6 @@ S = 7402
 | A48 | 10 | Worst case: every upload opens a new TLS connection (4,000 B server handshake, estimated). | LTE carrier NAT often drops idle TCP within 60 s. | Open: measure on a real SIM |
 | A49 | 10 | Regional disaster RPO is up to 24 h (daily snapshot copy); AZ failure RPO is 0 (Multi-AZ). | Cost trade-off; cross-region continuous backup is the upgrade path. | Open: client decision |
 | A50 | 10 | Delivery records are finalised 24 h after a delivery closes, then written once under Object Lock. | Readings from a cart offline for up to 5 h must be included before the record is final. | Open |
+| A51 | 2 | v3 carries compressor state, fan state and fault bits as raw CAN values; their meanings are not interpreted. | The CAN specification gives bit positions but not value meanings; `compressor_on` is not derived. | Open: confirm with electronics |
+| A52 | 2 | The overlap of `fault_bits` (0x102 bytes 1–2) and `gps_speed` (bytes 2–3) is left unresolved; both are separate fields with full range. | One definition is wrong and the specification doesn't say which. | Open: confirm with electronics |
+| A53 | 2 | CAN signals other than pack current are unsigned; v3 validates against the encodable range (e.g. pack voltage 0–25.5 V). | Only pack current is marked signed; plausibility is flagged, not enforced, so nothing representable is rejected. | Open |

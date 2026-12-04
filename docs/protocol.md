@@ -63,7 +63,7 @@ unavailable sensors are absent rather than invented.
 | `compressor_on` | bool | yes |
 | `soc_pct` | number, 0…100 | yes |
 
-**v2** is the production record. It includes all v1 fields, with these changes:
+**v2** extends v1 with optional sensors. It includes all v1 fields, with these changes:
 - **`cabin_temp_c` may be `null`.** If the sensor read fails, the device reports null instead
   of a stale or default value. A stale or default value is exactly what produced the
   5.00 °C flatlines on carts 1 and 37.
@@ -76,11 +76,61 @@ unavailable sensors are absent rather than invented.
 
   The device omits any field its hardware doesn't provide, and the server stores it as null.
 
+**v3** mirrors the platform's CAN frames 0x101 and 0x102, plus the gateway's own GPS fix and
+modem signal strength. It is what production firmware sends; v1 and v2 remain accepted unchanged.
+
+| Field | CAN source | Type and range (what the encoding can represent) |
+|---|---|---|
+| `cabin_temp_1_c` | 0x101 bytes 0–1, 0.1 °C, offset −40 | number, −40…6,513.5, or null |
+| `cabin_temp_2_c` | 0x101 bytes 2–3, 0.1 °C, offset −40 | number, −40…6,513.5, or null |
+| `door_open` | 0x101 byte 4, bit 0 | bool or null |
+| `compressor_state` | 0x101 byte 4, bits 1–2 | int 0…3 or null, **raw value** |
+| `fan_state` | 0x101 byte 4, bits 3–4 | int 0…3 or null, **raw value** |
+| `battery_v` | 0x101 byte 5, 0.1 V | number, 0…25.5, or null |
+| `battery_a` | 0x101 bytes 6–7, 0.1 A, signed | number, −3,276.8…3,276.7, or null |
+| `soc_pct` | 0x102 byte 0, 0.5 % | number, 0…127.5, or null |
+| `fault_bits` | 0x102 bytes 1–2, bitfield | int 0…65,535 or null, **raw value** |
+| `gps_speed_kmh` | 0x102 bytes 2–3, 0.1 km/h | number, 0…6,553.5, or null |
+| `lat`, `lon`, `rssi_dbm`, `delivery_id` | gateway, not CAN | as in v2 |
+
+- **Every signal is nullable.** If a frame was not received since the last record, its signals
+  are null; the gateway never repeats an old value or substitutes a default.
+- **Raw states, not interpretations.** The specification gives the bit positions of the compressor
+  and fan states but not what 0–3 mean, and does not name the fault bits. The record carries the
+  raw values, the API returns them, and the dashboard shows "state 2". v3 does not fill
+  `compressor_on`; deriving it would mean guessing which states count as "on".
+- **Ranges are the encoding's, not physics.** The specification marks only pack current as
+  signed, so the other signals are read as unsigned: temperatures cannot go below −40 °C, and SOC
+  can encode up to 127.5 %. A representable but implausible value is stored and can be flagged,
+  never rejected, because rejection would make the device delete it.
+- **Storage:** sensor 1 is stored in `cabin_temp_c`, the column that holds the single cabin
+  sensor of v1/v2, so excursion detection and existing queries keep working. Sensor 2 has its own
+  column.
+- **Sampling:** CAN frames arrive at 1 Hz and a record is taken every 10 s. The record carries
+  the most recent value of each signal at sampling time. It does not average.
+
+**Ambiguities in the supplied CAN specification (not resolved here):**
+1. **0x102 byte 2 is assigned twice:** to `fault_bits` (bytes 1–2) and to `gps_speed` (bytes
+   2–3). One of the two definitions is wrong, and the specification doesn't say which. v3 keeps
+   both signals as separate fields with the full ranges of both readings, so whichever is correct
+   can be carried. The decoding has to be confirmed with the electronics team before firmware is
+   written.
+2. **Pack voltage is 1 byte at 0.1 V,** so at most 25.5 V. That fits a 24 V pack only up to
+   about 25.5 V; a fully charged 24 V lithium pack (about 29 V) or a 48 V pack would not fit.
+   Either the pack is low-voltage or the scaling is wrong. v3 enforces 0…25.5 V as written.
+3. **Byte order is not stated** for the 2-byte signals. This matters to the gateway's decoder,
+   not to this protocol, which carries decoded values.
+4. **`fault_bits` is sent "on change".** The record carries the latest value received, so a fault
+   that set and cleared between two records is not visible. The bit meanings are not given.
+
 **Compatibility rules:**
-- Both versions are converted into one internal record. Fields that a v1 event doesn't carry are
+- All versions are converted into one internal record. Fields that a v1 event doesn't carry are
   stored as null; they are not made up.
-- A batch can mix v1 and v2 events. The outbox can still hold events recorded before a firmware
+- A batch can mix v1, v2 and v3 events. The outbox can still hold events recorded before a firmware
   upgrade, so the version is set per event.
+- **v1 and v2 payload hashes are unchanged by v3.** The v3-only signals enter the hash only
+  when present, and a test pins the hashes computed before v3 existed. Retries of events stored
+  before the upgrade therefore remain duplicates, not conflicts.
 - Unknown fields are rejected (`extra="forbid"`). A device that needs a new field must send it
   under a new `schema_version`, so the server never silently drops data it doesn't understand.
 - Types are strict: `true` is not accepted as `1`, `"4.9"` is not accepted as `4.9`, and NaN and
@@ -213,7 +263,7 @@ The assignment assumes **B = 201 bytes per telemetry record on the wire**. Measu
 `cd backend && ../.venv/bin/python -m tools.wire_size` (raw output:
 `docs/measurements/wire_size.json`):
 
-- **Single event, compact JSON:** v1 = **134 bytes** (dataset row); v2 = **305 bytes** (all optional fields present).
+- **Single event, compact JSON:** v1 = **134 bytes** (dataset row); v2 = **305 bytes** (all optional fields present); v3 = **317 bytes** (every CAN signal present).
 - **Per-record totals:** the table below counts everything on the wire, divided by the number of records in the batch:
   - request and response HTTP headers;
   - the ack body;
@@ -222,22 +272,22 @@ The assignment assumes **B = 201 bytes per telemetry record on the wire**. Measu
 
   It assumes a persistent connection, so it excludes the handshake.
 
-| Records per request | v1 JSON | v1 gzip | v2 JSON | v2 gzip |
-|---:|---:|---:|---:|---:|
-| 1 (every 10 s) | 904 | 870 | 1,071 | 968 |
-| 6 (every 1 min) | 266 | 158 | 443 | 192 |
-| 30 (every 5 min) | 168 | 42 | 343 | 61 |
-| 180 (30 min backlog) | 147 | 18 | 324 | 34 |
-| 500 (max batch) | 145 | 15 | 322 | 30 |
+| Records per request | v1 JSON | v1 gzip | v2 JSON | v2 gzip | v3 JSON | v3 gzip |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 (every 10 s) | 904 | 870 | 1,071 | 968 | 1,088 | 982 |
+| 6 (every 1 min) | 266 | 158 | 443 | 192 | 456 | 195 |
+| 30 (every 5 min) | 168 | 42 | 343 | 61 | 357 | 62 |
+| 180 (30 min backlog) | 147 | 18 | 324 | 34 | 337 | 34 |
+| 500 (max batch) | 145 | 15 | 322 | 30 | 335 | 30 |
 
 What this means:
 - **Sending one record per request costs 4–5× B.** HTTP headers and the ack dominate.
   The gateway therefore uploads in batches: every 60 s normally, and in 500-event batches when
   draining a backlog.
-- **At 6 records per request with gzip, a full v2 record costs about 192 bytes**, which is close to
-  B. B = 201 is a sensible planning figure for a v2 record sent once a minute.
+- **At 6 records per request with gzip, a full v3 record costs about 195 bytes** (v2: 192), which
+  is close to B. B = 201 is a sensible planning figure for a record sent once a minute.
 - **The gzip figures are optimistic.** `seq` and `ts` go up by a fixed step and the synthetic v2
-  values are regular, so they compress better than real field data would. Stage 10 sizes costs
+  and v3 values are regular, so they compress better than real field data would. Stage 10 sizes costs
   on B = 201, not on these best-case numbers.
 - **The TLS handshake is not included.** A full handshake is about 5 KB and a resumed one about
   0.6 KB; these are estimates, not measurements. On an unreliable LTE link that reconnects

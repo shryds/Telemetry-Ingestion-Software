@@ -25,6 +25,10 @@ CartId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
 # representable reading (cart 30's 44 °C) is stored and flagged later, never rejected here.
 Temp = Annotated[float, Field(ge=-50, le=100, allow_inf_nan=False)]
 Pct = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
+# v3 limits are what the CAN encoding can represent (docs/protocol.md, "CAN mapping"). Only
+# pack_current is marked signed in the specification, so the other signals are unsigned.
+CanTemp = Annotated[float, Field(ge=-40, le=6513.5, allow_inf_nan=False)]
+TwoBit = Annotated[int, Field(ge=0, le=3)]
 
 
 class _Wire(BaseModel):
@@ -67,7 +71,31 @@ class EventV2(_Wire):
     fault_codes: list[Annotated[str, Field(pattern=r"^[A-Z0-9_]{1,16}$")]] = Field(default_factory=list, max_length=16)
 
 
-SCHEMAS: dict[int, type[_Wire]] = {1: EventV1, 2: EventV2}
+class EventV3(_Wire):
+    """Signals of CAN frames 0x101 and 0x102 plus gateway GPS position. A signal is null when its
+    frame was not received; the gateway never substitutes a value."""
+
+    schema_version: Literal[3]
+    seq: int = Field(ge=1)
+    boot: int = Field(ge=0)
+    ts: int = Field(ge=0)
+    cabin_temp_1_c: CanTemp | None = None
+    cabin_temp_2_c: CanTemp | None = None
+    door_open: bool | None = None
+    compressor_state: TwoBit | None = Field(None, description="Raw 2-bit CAN value; meanings of 0-3 are not specified")
+    fan_state: TwoBit | None = Field(None, description="Raw 2-bit CAN value; meanings of 0-3 are not specified")
+    battery_v: float | None = Field(None, ge=0, le=25.5, allow_inf_nan=False)
+    battery_a: float | None = Field(None, ge=-3276.8, le=3276.7, allow_inf_nan=False)
+    soc_pct: float | None = Field(None, ge=0, le=127.5, allow_inf_nan=False)
+    fault_bits: int | None = Field(None, ge=0, le=0xFFFF, description="Raw CAN bitfield; bit meanings not specified")
+    gps_speed_kmh: float | None = Field(None, ge=0, le=6553.5, allow_inf_nan=False)
+    lat: float | None = Field(None, ge=-90, le=90, allow_inf_nan=False)
+    lon: float | None = Field(None, ge=-180, le=180, allow_inf_nan=False)
+    rssi_dbm: int | None = Field(None, ge=-150, le=0)
+    delivery_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
+
+
+SCHEMAS: dict[int, type[_Wire]] = {1: EventV1, 2: EventV2, 3: EventV3}
 
 
 class BatchEnvelope(_Wire):
@@ -92,6 +120,8 @@ FINAL_STATUSES = frozenset({EventStatus.STORED, EventStatus.DUPLICATE, EventStat
 
 MEASUREMENTS = ("cabin_temp_c", "door_open", "compressor_on", "soc_pct", "probe_temp_c", "ambient_temp_c",
                 "battery_v", "battery_a", "lat", "lon", "rssi_dbm", "delivery_id", "fault_codes")
+# Added in v3. They enter the payload hash only when present, so v1/v2 hashes are unchanged.
+V3_SIGNALS = ("cabin_temp_2_c", "compressor_state", "fan_state", "fault_bits", "gps_speed_kmh")
 
 
 class TelemetryEvent(BaseModel):
@@ -106,9 +136,14 @@ class TelemetryEvent(BaseModel):
     received_at: datetime
     clock_offset_ms: int | None
     cabin_temp_c: float | None
-    door_open: bool
-    compressor_on: bool
-    soc_pct: float
+    door_open: bool | None
+    compressor_on: bool | None = None
+    soc_pct: float | None
+    cabin_temp_2_c: float | None = None
+    compressor_state: int | None = None
+    fan_state: int | None = None
+    fault_bits: int | None = None
+    gps_speed_kmh: float | None = None
     probe_temp_c: float | None = None
     ambient_temp_c: float | None = None
     battery_v: float | None = None
@@ -177,15 +212,25 @@ def decode_body(body: bytes, content_encoding: str | None) -> bytes:
     return out
 
 
+def measurements(event: _Wire) -> dict[str, Any]:
+    """Wire event in stored column names. v3 cabin sensor 1 is stored in cabin_temp_c, the column
+    that holds the single cabin sensor of v1/v2 (docs/protocol.md)."""
+    data = event.model_dump()
+    if event.schema_version == 3:
+        data["cabin_temp_c"] = data.pop("cabin_temp_1_c")
+    return data
+
+
 def payload_hash(event: _Wire) -> str:
     """Hash of what the device measured, independent of schema version and JSON formatting.
 
     A v1 event and a v2 event with the same values and absent optional fields hash equal, so a
     retry re-encoded after a firmware upgrade is a duplicate, not a conflict.
     """
-    data = event.model_dump()
+    data = measurements(event)
     canonical = {k: data.get(k) for k in ("boot", "ts", *MEASUREMENTS)}
     canonical["fault_codes"] = canonical["fault_codes"] or []
+    canonical |= {k: data[k] for k in V3_SIGNALS if data.get(k) is not None}
     raw = json.dumps(canonical, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode()).hexdigest()
 
@@ -276,7 +321,7 @@ def parse_batch(body: bytes, received_at: datetime) -> ParsedBatch:
 
         digest = payload_hash(wire)
         event = TelemetryEvent(
-            **wire.model_dump(exclude={"ts"}), cart_id=envelope.cart_id, stream_id=envelope.stream_id,
+            **{k: v for k, v in measurements(wire).items() if k != "ts"}, cart_id=envelope.cart_id, stream_id=envelope.stream_id,
             device_ts=_from_ms(wire.ts), received_at=received_at, clock_offset_ms=offset_ms,
             payload_hash=digest, index=index,
         )

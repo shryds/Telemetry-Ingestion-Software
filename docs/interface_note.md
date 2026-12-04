@@ -10,9 +10,9 @@ confirming.
 
 | Interface | Requirement | Basis |
 |---|---|---|
-| **Sampling** | 1 record every 10 s: cabin temperature (°C, 0.01), door, compressor, SoC (%). v2 adds probe and ambient temperature, battery V/A, GPS, RSSI and fault codes. | Brief |
-| **CAN bus, 250 kbit/s** | About 3 frames per record: ≤ 0.03 % of the bus if polled, 0 % if the gateway only listens. The worst-case 8-byte frame is 135 bits (0.54 ms). | Calculated |
-| **Record on the wire** | B = **201 bytes** planned. Measured **191.7 bytes** per record (6 gzipped v2 records per request, headers and TLS included). | Measured |
+| **Sampling** | 1 record every 10 s, schema v3: latest value of each CAN signal (two cabin temperatures, door, compressor and fan state 0–3 raw, pack V/A, SOC, fault bits, GPS speed) plus GPS position. A missing frame is sent as null. | Brief, CAN spec |
+| **CAN bus, 250 kbit/s** | 0x101 (8 B) + 0x102 (4 B) at 1 Hz = 230 bit/s worst case, **0.09 %** of the bus. The gateway only listens. **Confirm:** 0x102 byte 2 is assigned to both fault bits and GPS speed; pack voltage tops out at 25.5 V. | Calculated |
+| **Record on the wire** | B = **201 bytes** planned. Measured **194.5 bytes** per v3 record (6 gzipped records per request, headers and TLS included). | Measured |
 | **Upload** | `POST /v1/telemetry`, gzip JSON, **every 60 s** (about 6 records). Backlog: **500 records per request, one request per 5 s**. At most 500 records and 1 MB per request. | Designed |
 | **Offline storage** | At least **1,800 records = 5 h** (361,800 bytes raw). Measured **1.40 MB** on disk for 1,905 records, including a fixed 1 MiB WAL. **Reserve 4 MB of flash.** SQLite `synchronous=FULL`: fsync per sample. Delete only after the ack (`stored`/`duplicate`). | Measured; SIGKILL tested, power cut not (A39) |
 | **Identity and clock** | Persistent `stream_id` (UUID) plus a `seq` that **never repeats or resets**; `boot` increments each power-on; a storage wipe means a new `stream_id`. Timestamps in epoch **ms**, synced via LTE/NTP. A wrong clock is flagged, not rejected. Send `sent_at`. | Designed; cart 36's clock jumped +37 min |

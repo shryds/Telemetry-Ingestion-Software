@@ -306,3 +306,38 @@ def test_overload_is_shed_with_503_and_nothing_stored(db, stream, monkeypatch):
     assert count(db) == 0
     assert statuses(post(envelope([ev(1)], stream))) == ["stored"], "admitted again once a slot is free"
     assert client.get("/v1/ingest/metrics").json()["shed_503"] >= 1
+
+
+def ev3(seq, **over):
+    return {"schema_version": 3, "seq": seq, "boot": 1, "ts": T0 + seq * 10_000, "cabin_temp_1_c": 4.9,
+            "cabin_temp_2_c": 5.2, "door_open": False, "compressor_state": 2, "fan_state": 1, "soc_pct": 88.5,
+            "battery_v": 24.3, "battery_a": -11.8, "fault_bits": 0x0010, "gps_speed_kmh": 12.5} | over
+
+
+def test_v3_event_is_stored_and_served_with_raw_can_values(db, stream):
+    r = post(envelope([ev3(1), ev3(2, fan_state=3, cabin_temp_2_c=None)], stream))
+    assert statuses(r) == ["stored", "stored"]
+    c = cart(db)
+    assert (c.cabin_temp_c, c.cabin_temp_2_c, c.compressor_state, c.fan_state, c.fault_bits) == (4.9, None, 2, 3, 0x0010)
+    assert c.compressor_on is None
+    latest = client.get("/v1/carts/cart-001/latest").json()
+    assert latest["fan_state"] == 3 and latest["compressor_state"] == 2 and latest["compressor_on"] is None
+    assert latest["gps_speed_kmh"] == 12.5 and latest["cabin_temp_2_c"] is None
+    summary = client.get("/v1/carts/cart-001").json()
+    assert summary["fan_state"] == 3 and summary["fault_bits"] == 0x0010
+
+
+def test_v3_retry_is_duplicate_and_changed_state_is_conflict(db, stream):
+    post(envelope([ev3(1)], stream))
+    assert statuses(post(envelope([ev3(1)], stream))) == ["duplicate"]
+    assert statuses(post(envelope([ev3(1, compressor_state=3)], stream))) == ["conflict"]
+    with Session(db) as s:
+        assert s.scalar(select(Telemetry.compressor_state)) == 2
+
+
+def test_v3_event_with_no_frames_is_stored_as_nulls(db, stream):
+    r = post(envelope([{"schema_version": 3, "seq": 1, "boot": 1, "ts": T0}], stream))
+    assert statuses(r) == ["stored"]
+    with Session(db) as s:
+        row = s.scalars(select(Telemetry)).one()
+    assert (row.cabin_temp_c, row.door_open, row.soc_pct, row.compressor_state) == (None, None, None, None)

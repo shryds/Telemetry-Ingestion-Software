@@ -47,17 +47,22 @@ class DatasetSource:
 
 
 class SyntheticSource:
-    """Schema v2 events from a simple thermostat model, deterministic for a given seed.
+    """Schema v2 (default) or v3 events from a simple thermostat model, deterministic for a given seed.
 
     Rates come from the supplied dataset (fleet median per 10 s): +0.0037 °C compressor off,
     -0.0067 °C on, about +0.0067 °C with the door open. Optional injected faults:
       step=(pos, samples, delta_c)   sensor reads delta_c too high for `samples` samples
       stuck_at=pos                   sensor repeats one value from pos onwards
       clock_jump=(pos, seconds)      device clock jumps forward at pos
+    v3 values are synthetic: compressor and fan states use 0 and 1 only, sensor 2 reads the true
+    model temperature + 0.3 °C (injected faults affect sensor 1), and the pack voltage is scaled
+    to fit the CAN range (0-25.5 V).
     """
 
-    def __init__(self, seed: int, start_ms: int, cart_index: int = 0, limit: int | None = None, **faults):
+    def __init__(self, seed: int, start_ms: int, cart_index: int = 0, limit: int | None = None,
+                 schema_version: int = 2, **faults):
         self.seed, self.start_ms, self.limit, self.faults = seed, start_ms, limit, faults
+        self.schema_version = schema_version
         self.lat, self.lon = 12.9716 + cart_index * 0.003, 77.5946 + cart_index * 0.003
 
     def samples(self, start: int = 0) -> Iterator[tuple[int, dict]]:
@@ -89,7 +94,16 @@ class SyntheticSource:
             # Drawn for every position, emitted or not, so resuming at `start` gives identical values.
             ambient, rssi = round(32 + rng.gauss(0, 0.5), 1), max(-150, min(0, int(-85 + rng.gauss(0, 6))))
 
-            if pos >= start:
+            if pos >= start and self.schema_version == 3:
+                yield pos, {
+                    "schema_version": 3, "ts": self.start_ms + pos * INTERVAL_S * 1000 + clock_offset_ms,
+                    "cabin_temp_1_c": reading, "cabin_temp_2_c": round(temp + 0.3, 1), "door_open": door,
+                    "compressor_state": int(compressor), "fan_state": int(compressor), "soc_pct": round(soc * 2) / 2,
+                    "battery_v": round(21 + soc * 0.04, 1), "battery_a": round(-12.0 if compressor else -1.5, 1),
+                    "fault_bits": 0, "gps_speed_kmh": 0.0 if door else 18.5,
+                    "lat": round(self.lat + pos * 2e-6, 6), "lon": round(self.lon + pos * 2e-6, 6), "rssi_dbm": rssi,
+                }
+            elif pos >= start:
                 yield pos, {
                     "schema_version": 2, "ts": self.start_ms + pos * INTERVAL_S * 1000 + clock_offset_ms,
                     "cabin_temp_c": reading, "door_open": door, "compressor_on": compressor,

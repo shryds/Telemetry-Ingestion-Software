@@ -73,8 +73,8 @@ class Reading(BaseModel):
     device_ts: datetime
     received_at: datetime
     cabin_temp_c: float | None
-    door_open: bool
-    compressor_on: bool
+    door_open: bool | None
+    compressor_on: bool | None
     flags: list[str]
 
 

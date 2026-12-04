@@ -101,12 +101,14 @@ USD, using the prices in `costs/prices.json`, at 730 hours a month:
   bit stuffing adds ⌊(34 + 64 − 1) / 4⌋ = 24 bits, giving **135 bits**.
   - At 250 kbit/s that takes 0.54 ms.
   - The bus therefore carries at most about **1,850 such frames/s**.
-- **Load from telemetry:** one record uses 6 values (v1) or 12 (v2), packed into about
-  **3 frames**.
-  - If the gateway polls (request plus response), that's 6 frames per 10 s = 810 bits / 10 s =
-    81 bit/s, **0.03 % of the bus**.
-  - If the controllers already broadcast these signals, the gateway only listens and adds
-    **no load**.
+- **Load from the specified frames,** both broadcast at 1 Hz:
+  - 0x101 carries 8 data bytes: **135 bits** worst case.
+  - 0x102 uses bytes 0–3, so 4 data bytes: 47 + 32 = 79 bits, plus ⌊(34 + 32 − 1) / 4⌋ = 16
+    stuffing bits, giving **95 bits**.
+  - Together, 230 bit/s = **0.09 % of the bus**. Extra `fault_bits` frames sent on change add a
+    few frames when a fault changes.
+- **The gateway only listens.** It keeps the latest value of each signal and takes a record
+  every 10 s, so it adds **no load** to the bus.
 - **Conclusion:** telemetry is not a constraint on a 250 kbit/s bus. Bus capacity matters only
   for other traffic, such as BMS and motor control at 10–100 Hz.
 

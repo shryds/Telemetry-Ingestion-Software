@@ -1,7 +1,7 @@
 // S = 7402
 import { useState } from "react";
 import { api, qs, usePoll } from "../api";
-import { Badge, Status, Tile, ago, fmtNum, link } from "../ui";
+import { Badge, Status, Tile, ago, fmtCompressor, fmtDoor, fmtNum, link } from "../ui";
 
 const PAGE = 20;
 const REFRESH_MS = 10000;
@@ -96,8 +96,8 @@ export default function Fleet() {
                     <td className="num">{fmtNum(c.cabin_temp_c, 2)}</td>
                     <td><Badge value={c.temp_status} /></td>
                     <td className="num">{fmtNum(c.battery.soc_pct, 1)} {c.battery.level !== "ok" && <Badge value={c.battery.level} />}</td>
-                    <td>{c.door_open == null ? "—" : c.door_open ? "open" : "closed"}</td>
-                    <td>{c.compressor_on == null ? "—" : c.compressor_on ? "on" : "off"}</td>
+                    <td>{fmtDoor(c.door_open)}</td>
+                    <td>{fmtCompressor(c)}</td>
                     <td className="muted">{c.latest_flags.join(", ")}</td>
                   </tr>
                 ))}

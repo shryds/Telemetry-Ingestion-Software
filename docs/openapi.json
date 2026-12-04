@@ -54,6 +54,519 @@
           "503": {
             "description": "Storage unavailable or server overloaded; nothing stored, retry after Retry-After"
           }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON, optionally sent with Content-Encoding: gzip",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "cart_id": {
+                    "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                    "title": "Cart Id",
+                    "type": "string"
+                  },
+                  "stream_id": {
+                    "format": "uuid",
+                    "title": "Stream Id",
+                    "type": "string"
+                  },
+                  "sent_at": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Device time at send, epoch ms; used to estimate clock offset",
+                    "title": "Sent At"
+                  },
+                  "sample_interval_s": {
+                    "default": 10,
+                    "maximum": 3600,
+                    "minimum": 1,
+                    "title": "Sample Interval S",
+                    "type": "integer"
+                  },
+                  "events": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "description": "The six signals present in the supplied dataset.",
+                          "properties": {
+                            "schema_version": {
+                              "const": 1,
+                              "title": "Schema Version",
+                              "type": "integer"
+                            },
+                            "seq": {
+                              "minimum": 1,
+                              "title": "Seq",
+                              "type": "integer"
+                            },
+                            "boot": {
+                              "minimum": 0,
+                              "title": "Boot",
+                              "type": "integer"
+                            },
+                            "ts": {
+                              "description": "Device time, Unix epoch milliseconds",
+                              "minimum": 0,
+                              "title": "Ts",
+                              "type": "integer"
+                            },
+                            "cabin_temp_c": {
+                              "maximum": 100,
+                              "minimum": -50,
+                              "title": "Cabin Temp C",
+                              "type": "number"
+                            },
+                            "door_open": {
+                              "title": "Door Open",
+                              "type": "boolean"
+                            },
+                            "compressor_on": {
+                              "title": "Compressor On",
+                              "type": "boolean"
+                            },
+                            "soc_pct": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "title": "Soc Pct",
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "schema_version",
+                            "seq",
+                            "boot",
+                            "ts",
+                            "cabin_temp_c",
+                            "door_open",
+                            "compressor_on",
+                            "soc_pct"
+                          ],
+                          "title": "EventV1",
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "description": "Production record. Optional fields are omitted when the hardware does not provide them.",
+                          "properties": {
+                            "schema_version": {
+                              "const": 2,
+                              "title": "Schema Version",
+                              "type": "integer"
+                            },
+                            "seq": {
+                              "minimum": 1,
+                              "title": "Seq",
+                              "type": "integer"
+                            },
+                            "boot": {
+                              "minimum": 0,
+                              "title": "Boot",
+                              "type": "integer"
+                            },
+                            "ts": {
+                              "minimum": 0,
+                              "title": "Ts",
+                              "type": "integer"
+                            },
+                            "cabin_temp_c": {
+                              "anyOf": [
+                                {
+                                  "maximum": 100,
+                                  "minimum": -50,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "null when the sensor read failed; never substituted",
+                              "title": "Cabin Temp C"
+                            },
+                            "door_open": {
+                              "title": "Door Open",
+                              "type": "boolean"
+                            },
+                            "compressor_on": {
+                              "title": "Compressor On",
+                              "type": "boolean"
+                            },
+                            "soc_pct": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "title": "Soc Pct",
+                              "type": "number"
+                            },
+                            "probe_temp_c": {
+                              "anyOf": [
+                                {
+                                  "maximum": 100,
+                                  "minimum": -50,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Probe Temp C"
+                            },
+                            "ambient_temp_c": {
+                              "anyOf": [
+                                {
+                                  "maximum": 100,
+                                  "minimum": -50,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Ambient Temp C"
+                            },
+                            "battery_v": {
+                              "anyOf": [
+                                {
+                                  "maximum": 100,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Battery V"
+                            },
+                            "battery_a": {
+                              "anyOf": [
+                                {
+                                  "maximum": 500,
+                                  "minimum": -500,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Battery A"
+                            },
+                            "lat": {
+                              "anyOf": [
+                                {
+                                  "maximum": 90,
+                                  "minimum": -90,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Lat"
+                            },
+                            "lon": {
+                              "anyOf": [
+                                {
+                                  "maximum": 180,
+                                  "minimum": -180,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Lon"
+                            },
+                            "rssi_dbm": {
+                              "anyOf": [
+                                {
+                                  "maximum": 0,
+                                  "minimum": -150,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Rssi Dbm"
+                            },
+                            "delivery_id": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Delivery Id"
+                            },
+                            "fault_codes": {
+                              "items": {
+                                "pattern": "^[A-Z0-9_]{1,16}$",
+                                "type": "string"
+                              },
+                              "maxItems": 16,
+                              "title": "Fault Codes",
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "schema_version",
+                            "seq",
+                            "boot",
+                            "ts",
+                            "cabin_temp_c",
+                            "door_open",
+                            "compressor_on",
+                            "soc_pct"
+                          ],
+                          "title": "EventV2",
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "description": "Signals of CAN frames 0x101 and 0x102 plus gateway GPS position. A signal is null when its\nframe was not received; the gateway never substitutes a value.",
+                          "properties": {
+                            "schema_version": {
+                              "const": 3,
+                              "title": "Schema Version",
+                              "type": "integer"
+                            },
+                            "seq": {
+                              "minimum": 1,
+                              "title": "Seq",
+                              "type": "integer"
+                            },
+                            "boot": {
+                              "minimum": 0,
+                              "title": "Boot",
+                              "type": "integer"
+                            },
+                            "ts": {
+                              "minimum": 0,
+                              "title": "Ts",
+                              "type": "integer"
+                            },
+                            "cabin_temp_1_c": {
+                              "anyOf": [
+                                {
+                                  "maximum": 6513.5,
+                                  "minimum": -40,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Cabin Temp 1 C"
+                            },
+                            "cabin_temp_2_c": {
+                              "anyOf": [
+                                {
+                                  "maximum": 6513.5,
+                                  "minimum": -40,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Cabin Temp 2 C"
+                            },
+                            "door_open": {
+                              "anyOf": [
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Door Open"
+                            },
+                            "compressor_state": {
+                              "anyOf": [
+                                {
+                                  "maximum": 3,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Raw 2-bit CAN value; meanings of 0-3 are not specified",
+                              "title": "Compressor State"
+                            },
+                            "fan_state": {
+                              "anyOf": [
+                                {
+                                  "maximum": 3,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Raw 2-bit CAN value; meanings of 0-3 are not specified",
+                              "title": "Fan State"
+                            },
+                            "battery_v": {
+                              "anyOf": [
+                                {
+                                  "maximum": 25.5,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Battery V"
+                            },
+                            "battery_a": {
+                              "anyOf": [
+                                {
+                                  "maximum": 3276.7,
+                                  "minimum": -3276.8,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Battery A"
+                            },
+                            "soc_pct": {
+                              "anyOf": [
+                                {
+                                  "maximum": 127.5,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Soc Pct"
+                            },
+                            "fault_bits": {
+                              "anyOf": [
+                                {
+                                  "maximum": 65535,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Raw CAN bitfield; bit meanings not specified",
+                              "title": "Fault Bits"
+                            },
+                            "gps_speed_kmh": {
+                              "anyOf": [
+                                {
+                                  "maximum": 6553.5,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Gps Speed Kmh"
+                            },
+                            "lat": {
+                              "anyOf": [
+                                {
+                                  "maximum": 90,
+                                  "minimum": -90,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Lat"
+                            },
+                            "lon": {
+                              "anyOf": [
+                                {
+                                  "maximum": 180,
+                                  "minimum": -180,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Lon"
+                            },
+                            "rssi_dbm": {
+                              "anyOf": [
+                                {
+                                  "maximum": 0,
+                                  "minimum": -150,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Rssi Dbm"
+                            },
+                            "delivery_id": {
+                              "anyOf": [
+                                {
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Delivery Id"
+                            }
+                          },
+                          "required": [
+                            "schema_version",
+                            "seq",
+                            "boot",
+                            "ts"
+                          ],
+                          "title": "EventV3",
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "maxItems": 500,
+                    "minItems": 1,
+                    "title": "Events",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "cart_id",
+                  "stream_id",
+                  "events"
+                ],
+                "title": "BatchEnvelope",
+                "type": "object"
+              }
+            }
+          }
         }
       }
     },
@@ -1187,6 +1700,50 @@
             ],
             "title": "Compressor On"
           },
+          "cabin_temp_2_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp 2 C"
+          },
+          "compressor_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compressor State"
+          },
+          "fan_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fan State"
+          },
+          "fault_bits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fault Bits"
+          },
           "battery": {
             "$ref": "#/components/schemas/BatteryDetail"
           },
@@ -1338,6 +1895,50 @@
               }
             ],
             "title": "Compressor On"
+          },
+          "cabin_temp_2_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp 2 C"
+          },
+          "compressor_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compressor State"
+          },
+          "fan_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fan State"
+          },
+          "fault_bits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fault Bits"
           },
           "battery": {
             "$ref": "#/components/schemas/Battery"
@@ -1800,11 +2401,25 @@
             "title": "Cabin Temp C"
           },
           "door_open": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Door Open"
           },
           "compressor_on": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Compressor On"
           },
           "flags": {
@@ -1904,7 +2519,14 @@
             "title": "Door Open Samples"
           },
           "compressor_duty": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Compressor Duty"
           },
           "flagged_samples": {
@@ -2019,16 +2641,81 @@
             "title": "Cabin Temp C"
           },
           "door_open": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Door Open"
           },
           "compressor_on": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Compressor On"
           },
           "soc_pct": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Soc Pct"
+          },
+          "cabin_temp_2_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin Temp 2 C"
+          },
+          "compressor_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compressor State"
+          },
+          "fan_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fan State"
+          },
+          "fault_bits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fault Bits"
           },
           "probe_temp_c": {
             "anyOf": [
@@ -2062,6 +2749,50 @@
               }
             ],
             "title": "Battery V"
+          },
+          "battery_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery A"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "gps_speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gps Speed Kmh"
           },
           "rssi_dbm": {
             "anyOf": [

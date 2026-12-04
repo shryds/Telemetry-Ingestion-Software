@@ -62,6 +62,18 @@ def synthetic_v2(n=500):
              "fault_codes": []} for i in range(n)]
 
 
+def synthetic_v3(n=500):
+    # Every CAN signal present, at CAN resolution; only used for size measurement.
+    return [{"schema_version": 3, "seq": i + 1, "boot": 1, "ts": BASE_MS + i * 10_000,
+             "cabin_temp_1_c": round(4.5 + (i % 37) * 0.1, 1), "cabin_temp_2_c": round(4.8 + (i % 23) * 0.1, 1),
+             "door_open": i % 90 == 0, "compressor_state": (i // 40) % 4, "fan_state": (i // 25) % 4,
+             "battery_v": round(24.8 - i * 0.001, 1), "battery_a": round(-12.4 - (i % 7) * 0.1, 1),
+             "soc_pct": round(97.5 - (i // 100) * 0.5, 1), "fault_bits": 0 if i % 200 else 0x0104,
+             "gps_speed_kmh": round((i % 60) * 0.7, 1), "lat": round(12.97194 + i * 1e-5, 5),
+             "lon": round(77.59369 + i * 1e-5, 5), "rssi_dbm": -85 - i % 9, "delivery_id": "DLV-20261201-0042"}
+            for i in range(n)]
+
+
 def request_headers(body_len, compressed):
     lines = ["POST /v1/telemetry HTTP/1.1", "Host: ingest.cart-telemetry.example.in",
              "Authorization: Bearer " + "x" * 43, "Content-Type: application/json",
@@ -111,10 +123,11 @@ def measure(events, n, compress):
 def main():
     v1 = dataset_events()
     v2 = synthetic_v2()
-    single = {name: statistics.median(len(json.dumps(e, separators=(",", ":"))) for e in evs)
-              for name, evs in (("v1_dataset", v1), ("v2_synthetic", v2))}
+    v3 = synthetic_v3()
+    schemas = (("v1_dataset", v1), ("v2_synthetic", v2), ("v3_synthetic", v3))
+    single = {name: statistics.median(len(json.dumps(e, separators=(",", ":"))) for e in evs) for name, evs in schemas}
     rows = [measure(evs, n, gz) | {"schema": name}
-            for name, evs in (("v1_dataset", v1), ("v2_synthetic", v2))
+            for name, evs in schemas
             for gz in (False, True) for n in BATCH_SIZES]
     result = {
         "S": S, "B": B, "single_event_json_bytes_median": single,
