@@ -192,7 +192,7 @@ model and scripts, and that every submitted file name starts with `7402` and sou
 
 | File | Contents |
 |---|---|
-| `7402_report.pdf` | Final report; appendices include the interface note, check calculation, cut list, assumptions and the AI usage log |
+| `7402_report.pdf` | Final report (interface note §11, cut list §12); appendices: load-test comparison, full check calculation, cost line items, assumptions log, test evidence, AI usage log |
 | `7402_source.zip` | `git archive` of the final commit under `7402_source/`: all source, tests, docs, `docs/openapi.json`, load-test raw results, cost model and results, analysis outputs, scripts and `dataset/telemetry_7402.csv` |
 | `7402_README.md` | This file |
 
@@ -213,7 +213,7 @@ loadtest/    Locust scenarios and raw results            (Stage 9)
 costs/       AWS price fetch, archive-size measurement, cost model (Stage 10)
 report/      final report source and PDF build             (Stage 11)
 analysis/    dataset analysis scripts and outputs        (Stage 2)
-docs/        assumptions log, AI usage log, design notes
+docs/        assumptions log, design notes (AI usage log: local only, Appendix F of the PDF)
 scripts/     seed check, check calculation, submission packaging
 dataset/     supplied telemetry; only telemetry_7402.csv is tracked
 ```

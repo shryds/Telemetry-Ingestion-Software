@@ -135,14 +135,14 @@ need rescaling: single-record uploads saturated a worker at about 190 requests/s
 |---|---|---|
 | SIM and cellular data | Excluded by the brief | — |
 | AWS Support plan | Account-level and optional; the Business tier has a monthly minimum | Check the current AWS Support pricing |
-| Staging environment | Organisational choice | About the pilot bill again (₹12,350), i.e. about ₹6 per cart |
+| Staging environment | Organisational choice | About the pilot bill again (₹15,278), i.e. about ₹7.6 per cart at 2,000 carts |
 | GuardDuty, Security Hub, WAF on the browser listener | Optional hardening | Not priced |
 | Athena queries over the archive, CloudTrail S3 data events | Usage-dependent; small at this volume | Not priced |
 | AWS Private CA | An offline CA is assumed | Not priced |
 | Engineering and on-call time | Not infrastructure | — |
 
-Even if a staging environment (about ₹6 per cart) is added to the pessimistic case, 2,000 carts
-stay under ₹60 per cart.
+A staging environment would add about ₹7.6 per cart: ₹62.1 in the base case, above ₹60, and
+₹89.1 in the pessimistic case.
 
 ## Limitations of the model
 

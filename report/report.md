@@ -17,7 +17,7 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 |---|---|---|---|
 | 1 | Protocol with schema versioning | **Done**: v1 and v2 coexist per event | §4, `docs/protocol.md` |
 | 2 | Offline buffer surviving D = 5 h | **Done**: 1,905 records survived a SIGKILL; 0 lost | §5, outage demo |
-| 3 | Idempotent ingestion | **Done**: 0 rows stored twice in 10 load runs and 10 failure scenarios | §5, §8 |
+| 3 | Idempotent ingestion | **Done**: 0 rows stored twice in 11 load runs and 11 failure scenarios | §5, §8 |
 | 4 | Fleet API and specification | **Done**: OpenAPI 3.1, 16 paths (18 operations) | §6, `docs/openapi.json` |
 | 5 | Load test at 2,000 carts, executed | **Done**: 200.2 records/s, p95 670 ms | §7–8 |
 | 6 | ₹ per cart per month at 100 and 2,000 carts | **Done**: ₹152.78 and **₹54.50** | §10 |
@@ -364,9 +364,11 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 | Telemetry at B = 201 B, per month · per year | 5.3 GB · 63 GB | 105.6 GB · 1,268 GB |
 | Ingest requests/s · per month | 1.7 · 4.4 M | 33.3 · 87.6 M |
 | Offline buffer per cart (raw) | 361,800 B | 361,800 B |
-| PostgreSQL hot data (14 days, 436 B per row measured) | 5.3 GB | 105.5 GB (140 GB provisioned) |
+| PostgreSQL hot data (14 days, 436 B per row measured) | 5.3 GB | 105.5 GB |
+| Event registry (400 days, 219 B per identity measured) | 76 GB | 1,514 GB |
+| RDS storage provisioned (hot data + registry, × 1.3) | 110 GB | 2,110 GB |
 | Retained 1 year: archive (Parquet) + delivery records | 16 + 10 GB | 315 + 191 GB |
-| **Monthly AWS cost** | **₹12,350** ($132.84) | **₹46,544** ($500.64) |
+| **Monthly AWS cost** | **₹15,278** ($164.34) | **₹1,08,990** ($1,172.32) |
 | **Per cart per month** (with GST) | **₹152.78** (₹180.28) | **₹54.50** (₹64.30) |
 
 **The biggest drivers at 2,000 carts:**
@@ -414,7 +416,7 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 - **Buffer:** 1,800 records, **361,800 B**.
 - **Load:** 2,000 carts give **200 records/s** and **33.3 requests/s**.
 - **Run A acknowledged records:** 2,000 × (720 − 60 − 30) / 10 = **126,000**.
-- **Cost:** about **$490**, i.e. ₹22.8 per cart.
+- **Cost:** about **$1,167**, i.e. ₹54.2 per cart.
 
 | Quantity | Hand | Code / measured | Diff |
 |---|---:|---:|---:|

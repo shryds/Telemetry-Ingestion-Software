@@ -11,7 +11,7 @@ partial or failed, the row says so.
 |---|---|---|---|---|
 | 1 | Protocol with schema versioning | ✅ | `docs/protocol.md` | Unit tests for v1/v2 coexistence and `unsupported_version`; e2e mixed-version scenario |
 | 2 | Offline buffer surviving D = 5 h | ✅ | `docs/outbox.md` | Outage demo in the clean start: 1,906 records survived SIGKILL; integrity `ok`; 0 missing, 0 stored twice |
-| 3 | Idempotent ingestion | ✅ | `docs/database.md`, `docs/reliability.md` | 127 backend tests, 10 e2e scenarios; rows = distinct identities in all 10 load runs |
+| 3 | Idempotent ingestion | ✅ | `docs/database.md`, `docs/reliability.md` | 169 backend tests, 11 e2e scenarios; rows = distinct identities in all 11 load runs |
 | 4 | Fleet API and specification | ✅ | `docs/api.md`, `docs/openapi.json` | Clean-start dataset replay; delivery verdicts 153 `in_range` / 7 `unverifiable` / 0 `excursion` at Stage 11; with the final verdict rules, 153 `readings_in_range` / 7 `quality_suspect` / 0 `excursion` |
 | 5 | Load test at 2,000 carts, executed | ✅ | `docs/loadtest.md`, `loadtest/results/` | 9 Stage 9 runs, 1 clean-start run, and 1 run on the submitted code (A12041047) reconciled per identity: 131,699 generated = persisted = acknowledged, 0 unaccounted; p95 3.7 s (regressed, see `loadtest.md`) |
 | 6 | Cost per cart in INR at 100 and 2,000 carts | ✅ | `docs/costs.md`, `costs/results.md` | Recomputed in the clean start: identical. A live refetch of prices gave the same ₹123.50 / ₹23.27 at Stage 11; with the 400-day registry the model now gives ₹152.78 / ₹54.50. |
