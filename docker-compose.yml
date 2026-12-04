@@ -7,8 +7,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cart_dev_only}
       POSTGRES_DB: ${POSTGRES_DB:-cartdb}
     # Host port 5433 avoids clashing with a locally installed Postgres.
+    # Development only: reachable from this machine, not from the network.
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +25,7 @@ services:
       # One worker saturated one core at ~190 req/s in the Stage 9 baseline (docs/loadtest.md).
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy

@@ -69,12 +69,17 @@ def test_ack_with_mismatched_seq_is_not_trusted(path):
     assert ob.depth() == 2
 
 
-def test_capacity_evicts_oldest_and_counts_it(path):
-    ob = Outbox(path, capacity=3)
-    for i in range(5):
+def test_capacity_evicts_oldest_and_counts_it(path, caplog):
+    ob = Outbox(path, capacity=10)
+    for i in range(8):
         ob.append(ev(i))
-    assert [s for s, _ in ob.pending(10)] == [3, 4, 5]
-    assert ob.stats()["evicted"] == 2
+    assert ob.stats()["capacity_warning"] is True and ob.stats()["evicted"] == 0, "warns at 80 % full"
+    for i in range(8, 12):
+        ob.append(ev(i))
+    assert [s for s, _ in ob.pending(20)] == list(range(3, 13))
+    st = ob.stats()
+    assert (st["evicted"], st["evicted_through_seq"], st["capacity_warning"]) == (2, 2, True)
+    assert "dropped" in caplog.text
 
 
 def test_failed_append_leaves_no_partial_state(path, monkeypatch):

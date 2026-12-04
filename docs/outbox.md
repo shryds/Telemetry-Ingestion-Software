@@ -65,7 +65,7 @@ Stage 9 measures a burst against the real server.
 | Required (D = 5 h at 10 s) | 1,800 records |
 | Raw minimum (1,800 × B = 201 B) | 361,800 B |
 | **Configured capacity** | **8,640 records (24 h), a 4.8× safety margin** |
-| When full | The oldest pending record is evicted and counted in `evicted`. |
+| When full | The oldest pending record is evicted. **The loss is recorded, not silent:** `evicted` counts the records, `evicted_through_seq` says which seqs are gone (so a gap in the server's data can be explained), and a warning is logged. `capacity_warning` turns on at 80 % full, before anything is lost, and is shown by the simulator's status. |
 
 Why 24 h:
 - Flash on an LTE gateway is measured in GB, and 8,640 synthetic v2 records measure about 3.3 MB including the WAL.
@@ -85,7 +85,7 @@ checkpoint, which folds the WAL back into the main database file.
 | v1 payload, the JSON alone (dataset replay) | 134.7 | 242,460 |
 | v1 in the SQLite database | 169.9 | 305,820 |
 | v2 synthetic in the SQLite database (220 B JSON: ambient, battery V, GPS, RSSI) | 256.5 | 461,700 |
-| WAL, which is fixed and capped by `wal_autocheckpoint=256` and `journal_size_limit=1 MiB` | — | ≤ 1,048,576 |
+| WAL, truncated back to 1 MiB after each checkpoint (`wal_autocheckpoint=256`, `journal_size_limit`); not a hard cap, it grows if a checkpoint is blocked | — | ≈ 1,048,576 |
 | **Raw minimum, 1,800 × 201** | **201** | **361,800** |
 
 **Comparison with the independent calculation:**

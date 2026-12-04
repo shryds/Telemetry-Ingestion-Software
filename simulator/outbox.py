@@ -6,6 +6,7 @@ only when the server has given it a final acknowledgement. Payload bytes are wri
 resent verbatim, so a retry is byte-identical to the original send.
 """
 import json
+import logging
 import sqlite3
 import time
 import uuid
@@ -13,6 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 # 24 h at one sample per 10 s: 4.8x the 1,800-record (D = 5 h) minimum. See docs/outbox.md.
+log = logging.getLogger(__name__)
 DEFAULT_CAPACITY = 8_640
 ACKED = frozenset({"stored", "duplicate"})
 DEAD = frozenset({"conflict", "invalid"})
@@ -102,9 +104,12 @@ class Outbox:
             if overflow > 0:
                 # Buffer full: drop the oldest. Losing old data is bad, but refusing new samples
                 # would lose the current cabin temperature, which matters more operationally.
-                self.db.execute("DELETE FROM outbox WHERE seq IN (SELECT seq FROM outbox ORDER BY seq LIMIT ?)",
-                                (overflow,))
+                last = self.db.execute("SELECT max(seq) FROM (SELECT seq FROM outbox ORDER BY seq LIMIT ?)",
+                                       (overflow,)).fetchone()[0]
+                self.db.execute("DELETE FROM outbox WHERE seq <= ?", (last,))
                 self._set("evicted", str(int(self.get_meta("evicted")) + overflow))
+                self._set("evicted_through_seq", str(last))
+                log.warning("outbox full: %d unacknowledged event(s) dropped, through seq %d", overflow, last)
         return seq
 
     def pending(self, limit: int) -> list[tuple[int, bytes]]:
@@ -149,7 +154,11 @@ class Outbox:
             "oldest_pending_age_s": round(time.time() - oldest, 1) if oldest else None,
             "next_seq": int(self.get_meta("next_seq")), "source_next": int(self.get_meta("source_next")),
             "dead_letter": self.db.execute("SELECT count(*) FROM dead_letter").fetchone()[0],
-            "evicted": int(self.get_meta("evicted")), "payload_bytes": payload_bytes,
+            "evicted": int(self.get_meta("evicted")),
+            "evicted_through_seq": int(self.get_meta("evicted_through_seq") or 0),
+            "capacity": self.capacity,
+            "capacity_warning": depth >= 0.8 * self.capacity or int(self.get_meta("evicted")) > 0,
+            "payload_bytes": payload_bytes,
             "file_bytes": files, "total_file_bytes": sum(files.values()),
         }
 
