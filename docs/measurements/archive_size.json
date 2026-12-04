@@ -1,0 +1,15 @@
+{
+  "S": 7402,
+  "v1": {
+    "records": 172800,
+    "json_bytes_per_record": 248.2,
+    "parquet_snappy_bytes_per_record": 10.52,
+    "parquet_zstd_bytes_per_record": 8.29
+  },
+  "v2": {
+    "records": 172800,
+    "json_bytes_per_record": 334.5,
+    "parquet_snappy_bytes_per_record": 20.15,
+    "parquet_zstd_bytes_per_record": 12.78
+  }
+}

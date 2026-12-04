@@ -1,0 +1,365 @@
+{
+  "S": 7402,
+  "prices": {
+    "alb_hour": {
+      "usd": 0.0239,
+      "unit": "Hrs",
+      "description": "$0.0239 per Application LoadBalancer-hour (or partial hour)",
+      "sku": "WJ2MHASNP2ZNKFXX",
+      "usagetype": "APS3-LoadBalancerUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T18:58:32Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "alb_lcu_hour": {
+      "usd": 0.008,
+      "unit": "LCU-Hrs",
+      "description": "$0.008 per used Application load balancer capacity unit-hour (or partial hour)",
+      "sku": "HFFD75W4GFXQPHZR",
+      "usagetype": "APS3-LCUUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T18:58:32Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "alb_trust_store_hour": {
+      "usd": 0.0053,
+      "unit": "Hrs",
+      "description": "$0.0053 per associated Application load balancer Trust Store unit-hour ",
+      "sku": "85KUR6TVZSMFSKY8",
+      "usagetype": "APS3-TS-LoadBalancerUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T18:58:32Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "fargate_arm_vcpu_hour": {
+      "usd": 0.02383,
+      "unit": "hours",
+      "description": "AWS Fargate - ARM - vCPU - Asia Pacific (Mumbai)",
+      "sku": "D8HH737U8NPWA5K7",
+      "usagetype": "APS3-Fargate-ARM-vCPU-Hours:perCPU",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:50Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "fargate_arm_gb_hour": {
+      "usd": 0.00261,
+      "unit": "hours",
+      "description": "AWS Fargate - ARM - Memory - Asia Pacific (Mumbai)",
+      "sku": "2FMN22NTTSFVP7KR",
+      "usagetype": "APS3-Fargate-ARM-GB-Hours",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:50Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_pg_t4g_small_multi_az_hour": {
+      "usd": 0.084,
+      "unit": "Hrs",
+      "description": "$ 0.084 per RDS db.t4g.small Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "sku": "G9TBJHECSCYNG22J",
+      "usagetype": "APS3-Multi-AZUsage:db.t4g.small",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_pg_t4g_small_multi_az_ri_1yr_hour": {
+      "usd": 0.066,
+      "unit": "Hrs",
+      "description": "PostgreSQL, db.t4g.small reserved instance applied",
+      "sku": "G9TBJHECSCYNG22J",
+      "usagetype": "APS3-Multi-AZUsage:db.t4g.small",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_pg_t4g_large_multi_az_hour": {
+      "usd": 0.334,
+      "unit": "Hrs",
+      "description": "$ 0.334 per RDS db.t4g.large Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "sku": "9F3GBBF4A269Q9AD",
+      "usagetype": "APS3-Multi-AZUsage:db.t4g.large",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_pg_t4g_large_multi_az_ri_1yr_hour": {
+      "usd": 0.2642,
+      "unit": "Hrs",
+      "description": "PostgreSQL, db.t4g.large reserved instance applied",
+      "sku": "9F3GBBF4A269Q9AD",
+      "usagetype": "APS3-Multi-AZUsage:db.t4g.large",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_pg_m7g_large_multi_az_hour": {
+      "usd": 0.479,
+      "unit": "Hrs",
+      "description": "$ 0.479 per RDS db.m7g.large Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "sku": "HFNZW7VBD7GQ6C96",
+      "usagetype": "APS3-Multi-AZUsage:db.m7g.large",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_gp3_single_az_gb_month": {
+      "usd": 0.131,
+      "unit": "GB-Mo",
+      "description": "$0.131 per GB-month of provisioned GP3 storage",
+      "sku": "3YHNB5S2SA97QTVV",
+      "usagetype": "APS3-RDS:GP3-Storage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_gp3_multi_az_gb_month": {
+      "usd": 0.262,
+      "unit": "GB-Mo",
+      "description": "$0.262 per GB-month of provisioned GP3 storage for Multi-AZ deployments running PostgreSQL",
+      "sku": "XM7MWF7WAQDJ997K",
+      "usagetype": "APS3-RDS:Multi-AZ-GP3-Storage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_backup_gb_month": {
+      "usd": 0.095,
+      "unit": "GB-Mo",
+      "description": "USD 0.095 per GB-month of backup storage exceeding free allocation",
+      "sku": "Y968YMT7AT9K4Q77",
+      "usagetype": "APS3-RDS:ChargedBackupUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "rds_backup_hyderabad_gb_month": {
+      "usd": 0.095,
+      "unit": "GB-Mo",
+      "description": "USD 0.095 per GB-month of backup storage exceeding free allocation",
+      "sku": "YCQEM63UG3EHYMD8",
+      "usagetype": "APS5-RDS:ChargedBackupUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-2/index.json",
+      "offer_published": "2026-12-02T14:22:57Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "s3_standard_gb_month": {
+      "usd": 0.025,
+      "unit": "GB-Mo",
+      "description": "$0.025 per GB - first 50 TB / month of storage used",
+      "sku": "USGUTP2JY23N9GH2",
+      "usagetype": "APS3-TimedStorage-ByteHrs",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json",
+      "offer_published": "2026-11-29T21:33:00Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "s3_glacier_ir_gb_month": {
+      "usd": 0.005,
+      "unit": "GB-Mo",
+      "description": "$0.005 per GB-Month of storage used in Glacier Instant Retrieval",
+      "sku": "NRB9DU2F4WWXSP3R",
+      "usagetype": "APS3-TimedStorage-GIR-ByteHrs",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json",
+      "offer_published": "2026-11-29T21:33:00Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "s3_put_request": {
+      "usd": 5e-06,
+      "unit": "Requests",
+      "description": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests",
+      "sku": "UJ844B8DVMQUFJQP",
+      "usagetype": "APS3-Requests-Tier1",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json",
+      "offer_published": "2026-11-29T21:33:00Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "s3_glacier_ir_put_request": {
+      "usd": 2e-05,
+      "unit": "Requests",
+      "description": "$0.02 per 1,000 PUT, COPY, POST or LIST requests to Glacier Instant Retrieval",
+      "sku": "SYQH8DDABTCHME86",
+      "usagetype": "APS3-Requests-GIR-Tier1",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json",
+      "offer_published": "2026-11-29T21:33:00Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "s3_glacier_ir_hyderabad_gb_month": {
+      "usd": 0.005,
+      "unit": "GB-Mo",
+      "description": "$0.005 per GB-Mo for TimedStorage-GIR-ByteHrs in Asia Pacific (Hyderabad)",
+      "sku": "3QCJEWHFJXG7YG8Q",
+      "usagetype": "APS5-TimedStorage-GIR-ByteHrs",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-2/index.json",
+      "offer_published": "2026-11-29T21:33:00Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "s3_glacier_ir_put_hyderabad_request": {
+      "usd": 2e-05,
+      "unit": "Requests",
+      "description": "$0.02 per 1,000 PUT, COPY, POST or LIST requests to Glacier Instant Retrieval",
+      "sku": "BY6KATPWUZSZAXWT",
+      "usagetype": "APS5-Requests-GIR-Tier1",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-2/index.json",
+      "offer_published": "2026-11-29T21:33:00Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "data_out_internet_gb": {
+      "usd": 0.1093,
+      "unit": "GB",
+      "description": "$0.1093 per GB - first 10 TB / month data transfer out beyond the global free tier",
+      "sku": "UKQ34C8EAAJUUK8Q",
+      "usagetype": "APS3-DataTransfer-Out-Bytes",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/ap-south-1/index.json",
+      "offer_published": "2026-11-19T10:58:41Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "data_mumbai_to_hyderabad_gb": {
+      "usd": 0.086,
+      "unit": "GB",
+      "description": "$0.086 per GB - Asia Pacific (Mumbai) data transfer to Asia Pacific (Hyderabad)",
+      "sku": "ND48V2C39XARMPZH",
+      "usagetype": "APS3-APS5-AWS-Out-Bytes",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/ap-south-1/index.json",
+      "offer_published": "2026-11-19T10:58:41Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "cw_logs_ingest_gb": {
+      "usd": 0.67,
+      "unit": "GB",
+      "description": "$0.67 per GB custom log data ingested in Standard log class - Asia Pacific (Mumbai)",
+      "sku": "JBQP6QEETS2BK5DQ",
+      "usagetype": "APS3-DataProcessing-Bytes",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:40Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "cw_logs_ingest_ia_gb": {
+      "usd": 0.335,
+      "unit": "GB",
+      "description": "$0.335 per GB custom log data ingested in Infrequent Access log class -Asia Pacific (Mumbai)",
+      "sku": "3YB7X822BH75JRG8",
+      "usagetype": "APS3-DataProcessingIA-Bytes",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:40Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "cw_logs_storage_gb_month": {
+      "usd": 0.03,
+      "unit": "GB-Mo",
+      "description": "$0.03 per GB-mo of log storage - Asia Pacific (Mumbai)",
+      "sku": "M9PG5USRE2QBB6FU",
+      "usagetype": "APS3-TimedStorage-ByteHrs",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:40Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "cw_metric_month": {
+      "usd": 0.3,
+      "unit": "Metrics",
+      "description": "$0.30 per metric-month for the first 10,000 metrics - Asia Pacific (Mumbai)",
+      "sku": "WJAN9NR7AQ8KWB2U",
+      "usagetype": "APS3-CW:MetricMonitorUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:40Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "cw_alarm_month": {
+      "usd": 0.1,
+      "unit": "Alarms",
+      "description": "$0.10 per alarm metric month (standard resolution) - Asia Pacific (Mumbai)",
+      "sku": "MBFPHE42AKJWSCZH",
+      "usagetype": "APS3-CW:AlarmMonitorUsage",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:40Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "public_ipv4_hour": {
+      "usd": 0.005,
+      "unit": "Hrs",
+      "description": "$0.005 per In-use public IPv4 address per hour",
+      "sku": "H6SHSM3KDNNZRM9E",
+      "usagetype": "APS3-PublicIPv4:InUseAddress",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/ap-south-1/index.json",
+      "offer_published": "2026-11-30T18:27:28Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "vpc_interface_endpoint_hour": {
+      "usd": 0.013,
+      "unit": "Hrs",
+      "description": "$0.013 per VPC Endpoint Hour",
+      "sku": "RZP4UFE8YBANMG22",
+      "usagetype": "APS3-VpcEndpoint-Hours",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/ap-south-1/index.json",
+      "offer_published": "2026-11-30T18:27:28Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "kms_key_month": {
+      "usd": 1.0,
+      "unit": "Keys",
+      "description": "$1 per customer managed KMS key version in Asia Pacific (Mumbai)",
+      "sku": "C7JZRTSGCPF9VEGG",
+      "usagetype": "ap-south-1-KMS-Keys",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:02:14Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "secret_month": {
+      "usd": 0.4,
+      "unit": "Secrets",
+      "description": "$0.40 per Secret",
+      "sku": "AET58EC77HZBS8AB",
+      "usagetype": "APS3-AWSSecretsManager-Secrets",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSecretsManager/current/ap-south-1/index.json",
+      "offer_published": "2026-11-25T15:01:45Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "route53_hosted_zone_month": {
+      "usd": 0.5,
+      "unit": "HostedZone",
+      "description": "$0.50 per Hosted Zone for the first 25 Hosted Zones",
+      "sku": "KVPGEJE88UW8S779",
+      "usagetype": "HostedZone",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/current/index.json",
+      "offer_published": "2026-11-18T19:15:48Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "ecr_storage_gb_month": {
+      "usd": 0.1,
+      "unit": "GB-Mo",
+      "description": "$0.10 per GB-month of data storage",
+      "sku": "WRGBK4S2T45GRPMB",
+      "usagetype": "APS3-TimedStorage-ByteHrs",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/ap-south-1/index.json",
+      "offer_published": "2026-12-03T14:42:04Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "iot_core_message": {
+      "usd": 1.05e-06,
+      "unit": "Messages",
+      "description": "$1.05 per million messages - first 1 billion messages/month",
+      "sku": "S6CGZZJMS22Y6BYG",
+      "usagetype": "APS3-Messages",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/ap-south-1/index.json",
+      "offer_published": "2026-10-03T05:31:20Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "iot_core_rule_triggered": {
+      "usd": 1.58e-07,
+      "unit": "RulesTriggered",
+      "description": "$0.158 per million rules triggered",
+      "sku": "7HDW8UWUD7W54NFV",
+      "usagetype": "APS3-RulesTriggered",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/ap-south-1/index.json",
+      "offer_published": "2026-10-03T05:31:20Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    },
+    "iot_core_connection_minute": {
+      "usd": 9.2e-08,
+      "unit": "Minutes",
+      "description": "$0.092 per million minutes of connection",
+      "sku": "7YFCZ6NU4KQJ8QN5",
+      "usagetype": "APS3-ConnectionMinutes",
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSIoT/current/ap-south-1/index.json",
+      "offer_published": "2026-10-03T05:31:20Z",
+      "retrieved": "2026-12-04T07:24:15+00:00"
+    }
+  }
+}

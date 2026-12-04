@@ -1,0 +1,277 @@
+{
+  "S": 7402,
+  "B": 201,
+  "inputs": {
+    "pg_bytes_per_row": {
+      "value": 436,
+      "source": "measured: Stage 9 run B4s12040603, telemetry relation growth 115,048,448 B / 264,043 v2 rows, indexes included"
+    },
+    "request_bytes_total": {
+      "value": 1150,
+      "source": "measured: docs/measurements/wire_size.json, 6 gzipped v2 records per request, both directions"
+    },
+    "response_bytes": {
+      "value": 387,
+      "source": "measured ack + headers, plus estimated TLS/TCP framing (wire_size.json)"
+    },
+    "log_bytes_per_request": {
+      "value": 309,
+      "source": "measured 'ingest committed' JSON line (docs/reliability.md) + CloudWatch's 26 B per-event overhead"
+    },
+    "archive_measured_v2": {
+      "value": 12.78,
+      "source": "measured: zstd Parquet, synthetic v2 records (costs/archive_size.py)"
+    },
+    "archive_measured_v1": {
+      "value": 8.29,
+      "source": "measured: zstd Parquet, the real dataset (costs/archive_size.py)"
+    },
+    "upload_interval_s": {
+      "value": 60,
+      "source": "assumption A41: gateway uploads every 60 s (protocol design)"
+    },
+    "archive_bytes_per_record": {
+      "value": 50,
+      "source": "assumption: ~4x the measured v2 figure, because field data is noisier than synthetic data"
+    },
+    "hot_days": {
+      "value": 14,
+      "source": "assumption: days kept in PostgreSQL (docs/database.md)"
+    },
+    "db_free_space_factor": {
+      "value": 1.3,
+      "source": "assumption: provisioned storage = hot data x 1.3 for vacuum and growth"
+    },
+    "pitr_days": {
+      "value": 7,
+      "source": "assumption: RDS automated backup retention"
+    },
+    "dr_snapshots": {
+      "value": 7,
+      "source": "assumption: daily snapshots kept in Hyderabad"
+    },
+    "snapshot_change_factor": {
+      "value": 1.2,
+      "source": "assumption: changed blocks per day = new rows x 1.2 (index churn, cart_state updates)"
+    },
+    "deliveries_per_cart_day": {
+      "value": 8,
+      "source": "assumption: no client figure"
+    },
+    "delivery_record_bytes": {
+      "value": 32768,
+      "source": "assumption: one gzipped JSON delivery record with its readings"
+    },
+    "new_connection_per_upload": {
+      "value": 1.0,
+      "source": "assumption (worst case): LTE NAT drops idle TCP, so every upload opens a new TLS connection"
+    },
+    "handshake_bytes_out": {
+      "value": 4000,
+      "source": "estimate: server TLS flight incl. certificate chain; not measured"
+    },
+    "alb_log_bytes_per_request": {
+      "value": 60,
+      "source": "estimate: ~600 B access-log line, gzip ~10:1"
+    },
+    "alb_log_days": {
+      "value": 90,
+      "source": "assumption"
+    },
+    "cw_log_days": {
+      "value": 30,
+      "source": "assumption"
+    },
+    "cw_log_compression": {
+      "value": 0.15,
+      "source": "estimate: CloudWatch bills stored logs compressed"
+    },
+    "custom_metrics": {
+      "value": 20,
+      "source": "assumption"
+    },
+    "alarms": {
+      "value": 15,
+      "source": "assumption"
+    },
+    "kms_keys": {
+      "value": 4,
+      "source": "assumption: RDS, S3, logs in Mumbai; DR key in Hyderabad"
+    },
+    "secrets": {
+      "value": 2,
+      "source": "assumption: database credentials, OIDC client secret"
+    },
+    "ecr_gb": {
+      "value": 1,
+      "source": "assumption"
+    },
+    "archive_job_hours_per_day": {
+      "value": 0.3333333333333333,
+      "source": "estimate: nightly Parquet export, Fargate 1 vCPU / 2 GB; not measured"
+    },
+    "usd_inr": {
+      "value": 92.97,
+      "source": "Frankfurter (ECB reference) USD/INR for 2026-12-03, retrieved 2026-12-04"
+    },
+    "gst": {
+      "value": 0.18,
+      "source": "AWS India (AISPL) invoices add 18 % GST; recoverable as input credit by a GST-registered business"
+    }
+  },
+  "fleets": {
+    "100": {
+      "volumes": {
+        "records_per_s": 10.0,
+        "records_per_day": 864000.0,
+        "records_per_month": 26280000.0,
+        "records_per_year": 315360000.0,
+        "wire_gb_per_month_at_B": 5.28228,
+        "wire_gb_per_year_at_B": 63.38736,
+        "requests_per_s": 1.6666666666666667,
+        "requests_per_month": 4380000.0,
+        "offline_buffer_bytes_per_cart": 361800,
+        "offline_buffer_bytes_fleet": 36180000,
+        "pg_gb_per_day": 0.376704,
+        "pg_hot_gb": 5.273856,
+        "archive_gb_per_year": 15.768,
+        "deliveries_per_month": 24333.333333333336,
+        "delivery_records_gb_per_year": 9.568256
+      },
+      "costs_usd": {
+        "Ingress and edge": {
+          "ALB hours": 17.447,
+          "ALB capacity units (0.07 LCU)": 0.38933333333333336,
+          "ALB mTLS trust store": 3.869,
+          "Public IPv4 (ALB x2 AZ, tasks)": 14.6,
+          "Route 53 hosted zone (alias queries free)": 0.5
+        },
+        "Compute": {
+          "Fargate ARM 2 x 0.25 vCPU / 0.5 GB": 10.60325,
+          "Nightly archive job (Fargate)": 0.2945347222222222,
+          "ECR image storage": 0.1
+        },
+        "Database": {
+          "RDS PostgreSQL t4g.small Multi-AZ": 61.32,
+          "RDS gp3 storage Multi-AZ (20 GB)": 5.24,
+          "RDS backup beyond free allocation": 0.0
+        },
+        "Archive and delivery records (S3)": {
+          "Telemetry Parquet: 1 month Standard + 11 months Glacier IR": 0.10512,
+          "Delivery records: S3 Standard, Object Lock 1 year": 0.3608730666666667,
+          "ALB access logs (90 days)": 0.01944
+        },
+        "Disaster recovery (Hyderabad ap-south-2)": {
+          "RDS snapshot copy transfer": 1.1824738559999999,
+          "RDS snapshot storage": 0.758681856,
+          "S3 replication of archive (transfer + Glacier IR)": 0.19306066666666669
+        },
+        "Data transfer out": {
+          "Internet egress (24 GB: acks, TLS handshakes, dashboard)": 2.646706058
+        },
+        "Monitoring and logs": {
+          "CloudWatch Logs ingestion (1.4 GB)": 0.9067914000000001,
+          "CloudWatch Logs storage (30 days)": 0.0060069599999999996,
+          "Custom metrics and alarms": 7.5
+        },
+        "Security": {
+          "KMS customer-managed keys": 4.0,
+          "Secrets Manager": 0.8
+        }
+      },
+      "total_usd": 132.84227191888888,
+      "per_cart_inr": 123.503460202991,
+      "per_cart_inr_with_gst": 145.73408303952937,
+      "sensitivity_per_cart_inr": {
+        "Base case": 123.503460202991,
+        "+ 18 % GST": 145.73408303952937,
+        "USD/INR 100 instead of 92.97": 132.84227191888888,
+        "RDS reserved 1 year, no upfront": 111.287202202991,
+        "Connections reused (keep-alive or TLS resumption): 10 % new": 121.90117580371097,
+        "Log only failures + 1 % of successes": 122.67180414040484,
+        "Archive uncompressed (B = 201 B per record)": 124.33724424400701,
+        "Hot window 30 days instead of 14": 124.035797200367,
+        "Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled)": 139.409594080064
+      },
+      "iot_core_messaging_usd": 5.694
+    },
+    "2000": {
+      "volumes": {
+        "records_per_s": 200.0,
+        "records_per_day": 17280000.0,
+        "records_per_month": 525600000.0,
+        "records_per_year": 6307200000.0,
+        "wire_gb_per_month_at_B": 105.6456,
+        "wire_gb_per_year_at_B": 1267.7472,
+        "requests_per_s": 33.333333333333336,
+        "requests_per_month": 87600000.0,
+        "offline_buffer_bytes_per_cart": 361800,
+        "offline_buffer_bytes_fleet": 723600000,
+        "pg_gb_per_day": 7.53408,
+        "pg_hot_gb": 105.47712,
+        "archive_gb_per_year": 315.36,
+        "deliveries_per_month": 486666.6666666667,
+        "delivery_records_gb_per_year": 191.36512
+      },
+      "costs_usd": {
+        "Ingress and edge": {
+          "ALB hours": 17.447,
+          "ALB capacity units (1.33 LCU)": 7.786666666666668,
+          "ALB mTLS trust store": 3.869,
+          "Public IPv4 (ALB x2 AZ, tasks)": 14.6,
+          "Route 53 hosted zone (alias queries free)": 0.5
+        },
+        "Compute": {
+          "Fargate ARM 2 x 1.0 vCPU / 2.0 GB": 42.413,
+          "Nightly archive job (Fargate)": 0.2945347222222222,
+          "ECR image storage": 0.1
+        },
+        "Database": {
+          "RDS PostgreSQL t4g.large Multi-AZ": 243.82000000000002,
+          "RDS gp3 storage Multi-AZ (140 GB)": 36.68,
+          "RDS backup beyond free allocation": 2.732522240000001
+        },
+        "Archive and delivery records (S3)": {
+          "Telemetry Parquet: 1 month Standard + 11 months Glacier IR": 2.1024000000000003,
+          "Delivery records: S3 Standard, Object Lock 1 year": 7.2174613333333335,
+          "ALB access logs (90 days)": 0.38880000000000003
+        },
+        "Disaster recovery (Hyderabad ap-south-2)": {
+          "RDS snapshot copy transfer": 23.649477119999997,
+          "RDS snapshot storage": 15.17363712,
+          "S3 replication of archive (transfer + Glacier IR)": 3.8380966666666665
+        },
+        "Data transfer out": {
+          "Internet egress (434 GB: acks, TLS handshakes, dashboard)": 47.46912116
+        },
+        "Monitoring and logs": {
+          "CloudWatch Logs ingestion (27.1 GB)": 18.135828,
+          "CloudWatch Logs storage (30 days)": 0.12013919999999997,
+          "Custom metrics and alarms": 7.5
+        },
+        "Security": {
+          "KMS customer-managed keys": 4.0,
+          "Secrets Manager": 0.8
+        }
+      },
+      "total_usd": 500.63768422888893,
+      "per_cart_inr": 23.272142751379903,
+      "per_cart_inr_with_gst": 27.461128446628287,
+      "sensitivity_per_cart_inr": {
+        "Base case": 23.272142751379903,
+        "+ 18 % GST": 27.461128446628287,
+        "USD/INR 100 instead of 92.97": 25.031884211444446,
+        "RDS reserved 1 year, no upfront": 20.903546061379895,
+        "Connections reused (keep-alive or TLS resumption): 10 % new": 21.669858352099897,
+        "Log only failures + 1 % of successes": 22.440486688793744,
+        "Archive uncompressed (B = 201 B per record)": 24.1059267923959,
+        "Hot window 30 days instead of 14": 25.6261096524295,
+        "Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled)": 39.1782766284529,
+        "RDS m7g.large (non-burstable) instead of t4g.large": 28.1925800013799,
+        "4 Fargate tasks instead of 2": 25.583051556379903,
+        "Pessimistic combined: m7g.large, 4 tasks, 30-day hot window, USD/INR 100, + GST": 41.703557851744435
+      },
+      "iot_core_messaging_usd": 113.88
+    }
+  }
+}

@@ -131,7 +131,7 @@ Storing it as 32 raw bytes would save about 10% of the row. This is on the cut l
 - **Serve old history from the archive.** Queries older than the hot window read Parquet,
   through Athena or by the API fetching the object. Delivery temperature records are generated
   when the delivery closes and stored for one year with S3 Object Lock. The details and costs
-  are in Stage 10.
+  are in [`architecture.md`](architecture.md) and [`costs.md`](costs.md).
 - **Late data:**
   - Events from a cart offline for up to 14 days are inserted normally.
   - Events older than the hot window would need a "late archive" path. Five-hour outages are

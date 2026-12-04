@@ -6,9 +6,10 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–9 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+Status: **Stages 1–10 complete** (foundation, dataset analysis, telemetry protocol, idempotent
 ingestion, durable device outbox and simulator, fleet API, dashboard, end-to-end reliability tests,
-load testing). Later stages are not yet implemented.
+load testing, production architecture and cost model). The AWS production design is documented,
+not deployed.
 
 ## Personalised parameters
 
@@ -143,6 +144,27 @@ Fleet, cart and engineering views; details and verified demo results in
 Every run is reconciled against PostgreSQL. Results, all configurations tried, bottlenecks and
 limitations: [`docs/loadtest.md`](docs/loadtest.md); raw outputs in `loadtest/results/`.
 
+## Production architecture and costs
+
+Designed for AWS Mumbai (`ap-south-1`), with backups and archive copies in Hyderabad
+(`ap-south-2`); **not deployed**.
+
+| Fleet | Monthly AWS cost | Per cart per month |
+|---|---:|---:|
+| 100 carts | ₹12,350 | ₹123.50 |
+| 2,000 carts | ₹46,544 | **₹23.27** (target ₹60; ₹27.46 with GST) |
+
+Prices come from the official AWS Price List API, retrieved 2026-12-04, at USD/INR 92.97:
+
+```bash
+.venv/bin/pip install -r costs/requirements.txt
+.venv/bin/python -m costs.fetch_prices && .venv/bin/python -m costs.cost_model
+```
+
+Design, DR and data residency: [`docs/architecture.md`](docs/architecture.md). Cost drivers,
+sensitivity and exclusions: [`docs/costs.md`](docs/costs.md). Line items and every price with its
+SKU: [`costs/results.md`](costs/results.md).
+
 ## Repository layout
 
 ```
@@ -150,6 +172,7 @@ backend/     FastAPI app, Alembic migrations, pytest suite
 frontend/    React + Vite dashboard
 simulator/   cart gateway simulator with SQLite outbox   (Stage 5)
 loadtest/    Locust scenarios and raw results            (Stage 9)
+costs/       AWS price fetch, archive-size measurement, cost model (Stage 10)
 analysis/    dataset analysis scripts and outputs        (Stage 2)
 docs/        assumptions log, AI usage log, design notes
 scripts/     seed check and submission packaging

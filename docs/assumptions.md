@@ -47,3 +47,10 @@ S = 7402
 | A41 | 9 | Load-test carts send schema v2 records (~290 B JSON) gzipped, every 60 s in 6-record batches (production design). | Matches the protocol; the unbatched variant quantifies the alternative. | Fixed |
 | A42 | 9 | The reconnection burst uses 200 carts (10 %) with 1,800 prefilled records each (D = 5 h). | A district-wide outage; prefilled because a 5 h real wait is impractical. | Open |
 | A43 | 9 | API runs 4 gunicorn/uvicorn workers with at most 4 in-flight ingest requests each; excess gets 503 + Retry-After. | Measured in Stage 9; laptop-specific, to be re-tuned on production instances. | Open |
+| A44 | 10 | Production in AWS Mumbai (ap-south-1), disaster-recovery copies in Hyderabad (ap-south-2); no data in any other region. | Both regions are in India; a service control policy enforces it. | Fixed |
+| A45 | 10 | Cost model at USD/INR 92.97 (ECB reference, 2026-12-03), on-demand prices of 2026-12-04, no free tiers, GST shown separately. | Reproducible from `costs/`; GST is recoverable for a registered business. | Open: re-run before quoting |
+| A46 | 10 | 8 deliveries per cart per day; a delivery record is about 32 KB gzipped JSON. | No client figure; delivery records are under 2 % of the cost either way. | Open: confirm with client |
+| A47 | 10 | The archive is planned at 50 bytes per record (zstd Parquet); measured 12.8 (synthetic v2) and 8.3 (real dataset). | Field data is noisier than synthetic data; even uncompressed (201 B) adds only ₹0.8 per cart. | Open |
+| A48 | 10 | Worst case: every upload opens a new TLS connection (4,000 B server handshake, estimated). | LTE carrier NAT often drops idle TCP within 60 s. | Open: measure on a real SIM |
+| A49 | 10 | Regional disaster RPO is up to 24 h (daily snapshot copy); AZ failure RPO is 0 (Multi-AZ). | Cost trade-off; cross-region continuous backup is the upgrade path. | Open: client decision |
+| A50 | 10 | Delivery records are finalised 24 h after a delivery closes, then written once under Object Lock. | Readings from a cart offline for up to 5 h must be included before the record is final. | Open |
