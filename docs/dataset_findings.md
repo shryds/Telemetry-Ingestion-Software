@@ -119,7 +119,7 @@ likely to produce a real excursion next.
 | D1 duplicates | Idempotent ingest keyed on a stable event identity; identical replays count as duplicates, differing payloads count as conflicts. |
 | D2 clock jump | Identity = (cart_id, boot_id, seq), never the timestamp. Store device time and server receive time. Flag clock jumps. |
 | F1 step fault | Store the raw value, never drop or "fix" it. Add a quality flag (`suspect_step`). Excursion reports separate *suspect* from *credible* breaches. |
-| F2 flatline | Server-side stuck-sensor detection, shown as a sensor-health indicator. A delivery record covering a flatline says "temperature unverifiable", not "in range". |
+| F2 flatline | Server-side stuck-sensor detection, shown as a sensor-health indicator. A delivery record covering a flatline says "temperature quality_suspect", not "readings_in_range". |
 | O1/O2 | Maintenance indicators (compressor starts per hour, band drift), kept separate from cold-chain alerts. |
 | Replay | The simulator replays the CSV as-is, including duplicates and the clock jump, so ingestion is tested against real faults. |
 

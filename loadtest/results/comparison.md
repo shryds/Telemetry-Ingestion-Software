@@ -11,6 +11,7 @@ S = 7402
 | A4s12040550 | 4 gunicorn workers + load shedding | 2,000 (2,000) | 60 s | 200 | 200.2 | 34.7 | 22 / 670 / 1500 | 891 / 20840 | 125,964 | 125,964 | 0 | 0 | 80.8 / 544.22 | 27.3 / 255.14 | 28.7 |
 | A1x4s12040616 | 4 gunicorn workers + load shedding | 2,000 (2,000) | 10 s | 200 | 199.3 | 199.8 | 17 / 2800 / 5700 | 3698 / 59944 | 69,610 | 70,267 | 0 | 0 | 125.9 / 572.81 | 21.8 / 207.08 | 66.2 |
 | R4s12040633 | 4 gunicorn workers + load shedding | 2,000 (2,000) + burst | 60 s | 200 | 670.3 | 43.7 | 4900 / 36000 / 49000 | 14768 / 20995 | 382,669 | 397,023 | 51,146 | 0 | 462.3 / 1185.85 | 136.8 / 643.49 | 50.6 |
+| A12041047 | final code (rev 559280b): 4 gunicorn workers + shedding + event registry + jittered retries | 2,000 (2,000) | 60 s | 200 | 199.2 | 40.1 | 33 / 3700 / 14000 | 2776 / 24057 | 131,699 | 131,699 | 0 | 0 | 126.7 / 733.5 | 29.5 / 182.94 | 40.4 |
 
 | Run | Backlog records stored (of 200 × 1,800 = 360,000) | Last backlog record stored at (s after test start; burst carts reconnect at 0–72 s) | Peak records/s (10 s mean) |
 |---|---|---|---|

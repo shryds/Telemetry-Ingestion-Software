@@ -41,7 +41,9 @@ def latest_runs() -> dict[str, dict]:
     runs = {}
     for path in sorted(RESULTS.glob("*/summary.json")):
         s = json.loads(path.read_text())
-        runs[s["scenario"]] = s | {"dir": path.parent}
+        # Runs that record a revision come after the registry and retry changes; keep them apart.
+        key = f'{s["scenario"]}@{s["revision"]}' if s.get("revision") else s["scenario"]
+        runs[key] = s | {"dir": path.parent}
     return runs
 
 
@@ -176,13 +178,13 @@ def main():
 
     table = ["| Run | API configuration | Carts (started) | Upload every | Expected rec/s | Achieved rec/s (steady) | HTTP req/s | p50 / p95 / p99 ms | Failed / total requests | Acked records | Rows in PostgreSQL | Duplicates absorbed | Gaps | API CPU avg / max % | DB CPU avg / max % | Locust CPU max % |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for k in ORDER:
+    for k in [*ORDER, *sorted(k for k in runs if "@" in k)]:
         if k not in runs:
             continue
         r, agg = runs[k], runs[k]["locust"]["Aggregated"]
         res, c = r["resources"], r["client_counters"]
         table.append(
-            f"| {r['run_id']} | {CONFIG[k[-2:] if k[-2:] in CONFIG else '']} | {r['config']['carts']:,} ({c.get('carts_started', 0):,}){' + burst' if r['config']['burst_carts'] else ''} "
+            f"| {r['run_id']} | {CONFIG[k[-2:] if k[-2:] in CONFIG else ''] if '@' not in k else 'final code (rev ' + r['revision'] + '): 4 gunicorn workers + shedding + event registry + jittered retries'} | {r['config']['carts']:,} ({c.get('carts_started', 0):,}){' + burst' if r['config']['burst_carts'] else ''} "
             f"| {r['config']['upload_interval_s']:.0f} s | {r['expected_records_per_s']:.0f} | {r['achieved_records_per_s_steady']} "
             f"| {agg['requests'] / r['config']['steady_s']:.1f} | {agg['p50_ms']:.0f} / {agg['p95_ms']:.0f} / {agg['p99_ms']:.0f} "
             f"| {agg['failures']:.0f} / {agg['requests']:.0f} | {c.get('acknowledged', 0):,} | {r['postgres']['rows']:,} "

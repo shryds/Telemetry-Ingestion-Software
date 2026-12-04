@@ -44,6 +44,8 @@ INPUTS = {
     "upload_interval_s": (60, "assumption A41: gateway uploads every 60 s (protocol design)"),
     "archive_bytes_per_record": (50, "assumption: ~4x the measured v2 figure, because field data is noisier than synthetic data"),
     "hot_days": (14, "assumption: days kept in PostgreSQL (docs/database.md)"),
+    "registry_bytes_per_row": (219, "measured: event_registry after backfilling 3,181,405 identities, 695,468,032 B incl. primary-key index (docs/database.md)"),
+    "registry_days": (400, "decision: identities kept 400 days, covering the 1-year archive (docs/database.md)"),
     "db_free_space_factor": (1.3, "assumption: provisioned storage = hot data x 1.3 for vacuum and growth"),
     "pitr_days": (7, "assumption: RDS automated backup retention"),
     "dr_snapshots": (7, "assumption: daily snapshots kept in Hyderabad"),
@@ -103,6 +105,8 @@ def volumes(carts: int, inp=I) -> dict:
         "offline_buffer_bytes_fleet": BUFFER_RECORDS * B * carts,
         "pg_gb_per_day": rec_day * inp["pg_bytes_per_row"] / gb,
         "pg_hot_gb": rec_day * inp["hot_days"] * inp["pg_bytes_per_row"] / gb,
+        "registry_gb": rec_day * inp["registry_days"] * inp["registry_bytes_per_row"] / gb,
+        "registry_gb_per_day": rec_day * inp["registry_bytes_per_row"] / gb,
         "archive_gb_per_year": rec_day * 365 * inp["archive_bytes_per_record"] / gb,
         "deliveries_per_month": carts * inp["deliveries_per_cart_day"] * DAYS,
         "delivery_records_gb_per_year": carts * inp["deliveries_per_cart_day"] * 365 * inp["delivery_record_bytes"] / gb,
@@ -116,9 +120,11 @@ def costs(f: Fleet, inp=I, p=P) -> dict[str, dict[str, float]]:
     req_bytes = inp["request_bytes_total"] + inp["new_connection_per_upload"] * (inp["handshake_bytes_out"] + 1000)
     # ALB bills the largest of its LCU dimensions; mTLS halves active connections per LCU to 1,500.
     lcu = max(new_conn_s / 25, f.carts / 1500, req_s * 3600 * req_bytes / gb / 1, req_s * 2 / 1000)
-    provisioned_gb = max(20, math.ceil(v["pg_hot_gb"] * inp["db_free_space_factor"] / 10) * 10)
-    daily_change_gb = v["pg_gb_per_day"] * inp["snapshot_change_factor"]
-    backup_gb = v["pg_hot_gb"] + inp["pitr_days"] * daily_change_gb
+    # Steady state: 14 days of telemetry plus 400 days of registry identities.
+    db_gb = v["pg_hot_gb"] + v["registry_gb"]
+    provisioned_gb = max(20, math.ceil(db_gb * inp["db_free_space_factor"] / 10) * 10)
+    daily_change_gb = (v["pg_gb_per_day"] + v["registry_gb_per_day"]) * inp["snapshot_change_factor"]
+    backup_gb = db_gb + inp["pitr_days"] * daily_change_gb
     archive_month_gb = v["archive_gb_per_year"] / 12
     logs_gb = req_m * inp["log_bytes_per_request"] / gb
     out_gb = req_m * (inp["response_bytes"] + inp["new_connection_per_upload"] * inp["handshake_bytes_out"]) / gb + f.dashboard_gb
@@ -147,7 +153,7 @@ def costs(f: Fleet, inp=I, p=P) -> dict[str, dict[str, float]]:
         },
         "Disaster recovery (Hyderabad ap-south-2)": {
             "RDS snapshot copy transfer": daily_change_gb * DAYS * p["data_mumbai_to_hyderabad_gb"],
-            "RDS snapshot storage": (v["pg_hot_gb"] + (inp["dr_snapshots"] - 1) * daily_change_gb) * p["rds_backup_hyderabad_gb_month"],
+            "RDS snapshot storage": (db_gb + (inp["dr_snapshots"] - 1) * daily_change_gb) * p["rds_backup_hyderabad_gb_month"],
             "S3 replication of archive (transfer + Glacier IR)": archive_month_gb * p["data_mumbai_to_hyderabad_gb"] + v["archive_gb_per_year"] * p["s3_glacier_ir_hyderabad_gb_month"]
                                                                + 2 * DAYS * p["s3_glacier_ir_put_hyderabad_request"],
         },

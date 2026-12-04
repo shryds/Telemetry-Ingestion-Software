@@ -50,11 +50,12 @@ ROWS = [
     ("PostgreSQL bytes per v2 row incl. indexes", 389,
      runs["A4w12040329"]["postgres"]["delta"]["telemetry_bytes"] / runs["A4w12040329"]["postgres"]["rows"], "measured, load test A4w"),
     ("PostgreSQL growth per day, 2,000 carts, GB", 6.7, vol2000["pg_gb_per_day"], "costs/cost_model.py"),
+    ("Event registry after 400 days, 2,000 carts, GB", 1514, vol2000["registry_gb"], "costs/cost_model.py"),
     ("Reconnection backlog drain, s (360,000 records at measured peak)", 117, 568,
      "measured, run R baseline: last backlog record (loadtest/results/comparison.md)"),
-    ("Monthly AWS cost, 2,000 carts, USD", 490, costs["fleets"]["2000"]["total_usd"], "costs/cost_model.py"),
-    ("Cost per cart per month, 2,000 carts, INR", 22.8, costs["fleets"]["2000"]["per_cart_inr"], "costs/cost_model.py"),
-    ("Cost per cart per month, 100 carts, INR", 122.6, costs["fleets"]["100"]["per_cart_inr"], "costs/cost_model.py"),
+    ("Monthly AWS cost, 2,000 carts, USD", 1167, costs["fleets"]["2000"]["total_usd"], "costs/cost_model.py"),
+    ("Cost per cart per month, 2,000 carts, INR", 54.2, costs["fleets"]["2000"]["per_cart_inr"], "costs/cost_model.py"),
+    ("Cost per cart per month, 100 carts, INR", 151.6, costs["fleets"]["100"]["per_cart_inr"], "costs/cost_model.py"),
 ]
 
 

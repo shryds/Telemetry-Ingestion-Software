@@ -25,7 +25,8 @@ Scenario A. That is about a sixth of the single-record limit measured here.
     Uploads are gzipped.
   - Each cart starts at a random phase within its sample interval and its upload interval.
   - Unacknowledged records are kept and resent. On 503 the cart waits for the larger of
-    Retry-After and full-jitter backoff, as the gateway does.
+    Retry-After and full-jitter backoff, as the gateway did (runs before revision `3ef63a4`;
+    later runs add the jitter on top of Retry-After).
 - **Scenarios:**
 
   | ID | Carts | Upload | Ramp | Steady | Purpose |
@@ -203,4 +204,70 @@ Throughput, integrity and latency all reproduced; latency was better than in the
   `Retry-After: 5`.
 - So every cart shed in the same moment returns exactly 5 s later, together: a synchronised retry
   wave.
-- Jitter should be added on top of `Retry-After`. This is now part of cut list item 2.
+- **Fixed in revision `3ef63a4`:** gateways and the load client now wait `Retry-After` plus
+  full-jitter backoff (capped at 300 s). Tests check that 50 carts shed together spread their first
+  retry over 7–11 s with none at exactly Retry-After. The reconnection burst was not re-run with
+  the fix, so its effect on burst recovery is not measured.
+
+## Final run on the submitted code (revision `559280b`)
+
+One 2,000-cart run after the schema v3, event registry, retry and reconciliation changes. Same
+laptop and command as Scenario A, plus a 120 s drain phase in which carts stop sampling but keep
+uploading. Raw output: `loadtest/results/A12041047/`. The earlier runs above are kept unchanged.
+
+| | Final (`559280b`) | Previous final config (A4s12040550) | Clean start (A12040829) |
+|---|---:|---:|---:|
+| Records/s (PostgreSQL, steady window) | **199.2** | 200.2 | 200.0 |
+| HTTP requests/s | 40.1 | 34.7 | 33.3 |
+| p50 / p95 / p99 | 33 ms / **3.7 s / 14 s** | 22 / 670 / 1,500 ms | 18 / 74 / 160 ms |
+| Requests shed (503), of total | **2,776 / 24,057 (11.5 %)** | 891 / 20,840 | 8 / 19,992 |
+| API / DB CPU, average | 1.27 / 0.30 cores | 0.81 / 0.27 | — |
+| Deadlocks | 0 | 0 | 0 |
+
+**Reconciliation by event identity** (new in this run). Every cart reports how many seqs it
+generated, how far it was acknowledged, and what was still buffered. Each identity is checked
+against PostgreSQL:
+
+| Quantity | Count |
+|---|---:|
+| Unique records generated | 131,699 |
+| Transmission attempts (records sent, including resends after 503) | 149,746 |
+| Persisted (distinct identities in PostgreSQL) | 131,699 |
+| Acknowledged (`stored` or `duplicate`) | 131,699 |
+| Acknowledged but not persisted | 0 |
+| Duplicate transmissions answered `duplicate` | 0 |
+| Conflicts / permanently rejected | 0 / 0 |
+| Pending in carts after the drain phase | 0 |
+| Unaccounted (generated − persisted − still buffered − rejected) | **0** |
+| Carts with zero stored records | 0 of 2,000 |
+
+**What this shows and doesn't:**
+- **No record was lost** in this run: every generated identity was persisted exactly once and
+  acknowledged, and nothing was left buffered. The 18,047 resends after 503s were all retries of
+  records the server had not stored.
+- **Latency regressed and is not explained.** p95 rose to 3.7 s and 11.5 % of requests were shed,
+  against 670 ms in the previous final-configuration run. Candidates, none verified:
+  - the database is larger: 3.2 million telemetry rows plus a 0.7 GB registry;
+  - the registry adds +12 % per new-event batch (measured below);
+  - laptop conditions (the run followed hours of builds and tests).
+
+  Throughput held at 199.2 of 200 records/s.
+- **Not re-run with the new code:** the reconnection burst and the 4,000-cart stress test. The
+  effect of the retry fix on burst recovery is therefore not measured.
+
+**Registry overhead:**
+- **Storage under live ingestion:** the registry grew by 25,313,280 B for 131,699 identities,
+  **192 B per record**; telemetry grew by 401 B per record. The backfill measured 219 B per
+  identity; the cost model uses 219.
+- **Latency:** `docs/measurements/registry_overhead.json`, from `cd backend &&
+  ../.venv/bin/python -m tools.registry_overhead`. It ran 1,500 batches of 6 events per path,
+  interleaved, on the same database, one connection:
+
+  | Path | New events: mean / p95 per batch | Duplicate resend: mean |
+  |---|---:|---:|
+  | Without registry | 14.7 / 31.6 ms | 15.4 ms |
+  | With registry | 16.5 / 35.9 ms (**+11.8 %**) | 11.4 ms (−25.8 %) |
+
+  Resends are cheaper with the registry: the duplicate check reads a narrow table instead of
+  attempting a telemetry insert.
+

@@ -30,13 +30,13 @@ S = 7402
 | A24 | 4 | Production partitions `telemetry` daily by `device_ts`, keeping ≈14 days hot in Postgres and archiving to S3 Parquet. | Measured 335 B/row → 5.8 GB/day at 2,000 carts; partitioning by received_at would break retry dedup across midnight. | Design only |
 | A25 | 4 | Conflicts between payloads with different device_ts are not detected once partitioned. | Outbox resends stored bytes, so a retry never changes device_ts. | Accepted trade-off |
 | A26 | 5 | Outbox capacity 8,640 records (24 h), 4.8× the 1,800 minimum; when full, evict oldest and count it. | Measured ≈3.3 MB at capacity for synthetic v2; flash is cheap; current temperature matters more than the oldest record. | Open |
-| A27 | 5 | SQLite WAL with synchronous=FULL; WAL capped at 256 pages / 1 MiB. | Durable on power loss once append returns; default WAL grew to 4.4 MB in the first measured run. | Open |
+| A27 | 5 | SQLite WAL with synchronous=FULL; WAL checkpointed every 256 pages and truncated to 1 MiB (a target, not a hard cap). | Durable on power loss once append returns; default WAL grew to 4.4 MB in the first measured run. | Open |
 | A28 | 5 | Backoff: full jitter, base 2 s, cap 300 s; backlog drained at one 500-event batch per 5 s. | Spreads fleet-wide reconnects; a 5 h backlog drains in ~15 s per cart. | Open — validated under load in Stage 9 |
 | A29 | 5 | `sent_at` omitted in accelerated runs. | The device clock is simulated, so a computed offset would be meaningless. | Open |
 | A30 | 6 | Connectivity from server receipt time: online ≤ 180 s, delayed ≤ 15 min, offline beyond. | Device clocks can be wrong; 180 s = 3 missed 60 s uploads. | Open |
 | A31 | 6 | Low battery < 20 %, critical < 10 %. | Common operational thresholds; no client figure supplied. | Open — confirm with client |
 | A32 | 6 | A delivery is (cart_id, started_at, ended_at) on device time; created by a dispatch system. | Dataset has no delivery IDs; device time is when goods experienced the temperature. | Open |
-| A33 | 6 | Delivery verdict: credible excursion → excursion; coverage < 90 %, stuck sensor, null readings or suspect-only excursions → unverifiable. | A record that cannot prove the temperature should not claim "in range". | Open — confirm with client |
+| A33 | 6 | Delivery verdict: credible excursion → `excursion`; stuck sensor, suspect-only excursions or unreliable timestamps → `quality_suspect`; coverage < 90 %, a gap > 5 min or null readings → `insufficient_data`; otherwise `readings_in_range`. | A record that cannot prove the temperature should not claim "in range". | Open — confirm with client |
 | A34 | 6 | Excursion classification uses 12 h of context either side of the query window. | A window inside cart 30's fault was otherwise reported as a credible breach. | Open |
 | A35 | 6 | All 160 demo deliveries (SYN-*) are synthetic and flagged synthetic=true. | No delivery data was supplied. | Fixed |
 | A36 | 7 | Dashboard polls (10–15 s; 1 s engineering view) instead of pushing. | Few operators, 2,000 carts; simpler and stateless. | Open |
@@ -57,3 +57,5 @@ S = 7402
 | A51 | 2 | v3 carries compressor state, fan state and fault bits as raw CAN values; their meanings are not interpreted. | The CAN specification gives bit positions but not value meanings; `compressor_on` is not derived. | Open: confirm with electronics |
 | A52 | 2 | The overlap of `fault_bits` (0x102 bytes 1–2) and `gps_speed` (bytes 2–3) is left unresolved; both are separate fields with full range. | One definition is wrong and the specification doesn't say which. | Open: confirm with electronics |
 | A53 | 2 | CAN signals other than pack current are unsigned; v3 validates against the encodable range (e.g. pack voltage 0–25.5 V). | Only pack current is marked signed; plausibility is flagged, not enforced, so nothing representable is rejected. | Open |
+| A54 | 7 | A delivery verdict needs a reading at least every 5 min; a longer gap makes it `insufficient_data` even when coverage is above 90 %. | An excursion shorter than the gap could otherwise hide in it. | Open: confirm with client |
+| A55 | 3 | The event registry keeps identities for 400 days. | Covers the 1-year archive plus finalisation; a replay older than that would be stored again. | Decided by user |

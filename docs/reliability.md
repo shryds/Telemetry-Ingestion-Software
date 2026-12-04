@@ -77,7 +77,7 @@ even when the commit failed. The test then failed (`200 != 503`). The original c
 | Gateway storage lost or corrupted | Pending samples are lost. A new outbox creates a new `stream_id`, so no identity is ever reused. | Use industrial flash, and alert on a cart whose stream changes. |
 | Outage longer than 24 h | The oldest samples are evicted and counted in `evicted`. | The count is reported but not yet uploaded. Production should send `evicted` in the envelope so gaps are explained. |
 | Device clock wrong | The reading is stored and flagged (`clock_*`, `ts_gap`, `ts_regression`). Connectivity uses server time. | Delivery windows use device time, so a large clock error misplaces readings. The cart should sync time on every ack. |
-| Stuck or faulty sensor | Flagged, excursions marked `suspect`, records `unverifiable`. | Detection is heuristic (5 °C step, 30 identical samples). |
+| Stuck or faulty sensor | Flagged, excursions marked `suspect`, records `quality_suspect`. | Detection is heuristic (5 °C step, 30 identical samples). |
 | Database down | 503, gateways back off with jitter and keep buffering. | A single PostgreSQL instance. Production uses Multi-AZ (Stage 10). |
 | Ingest overload | More than 4 requests in flight per API process: an immediate 503 with `Retry-After: 5`, nothing stored. Gateways keep the events and come back later (`docs/loadtest.md`). | No priority: a backlog batch and a live reading are shed alike. |
 | API crash mid-request | The transaction is rolled back by PostgreSQL. The gateway sees a network error and retries. | None for data. In-process metrics reset. |

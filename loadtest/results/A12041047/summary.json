@@ -1,0 +1,114 @@
+{
+  "S": 7402,
+  "run_id": "A12041047",
+  "scenario": "A",
+  "started_at": "2026-12-04T10:47:03.512171+00:00",
+  "ended_at": "2026-12-04T11:01:07.615023+00:00",
+  "revision": "559280b",
+  "config": {
+    "carts": 2000,
+    "ramp_s": 120,
+    "steady_s": 600,
+    "drain_s": 120,
+    "sample_interval_s": 10,
+    "upload_interval_s": 60,
+    "burst_carts": 0,
+    "burst_backlog_records": 0,
+    "schema_version": 2,
+    "host": "http://localhost:8000"
+  },
+  "machine": {
+    "cpu": "Apple M1",
+    "cores": 8,
+    "ram_gb": 8.0,
+    "os": "macOS 27.2",
+    "python": "3.13.12",
+    "note": "Locust, Docker Desktop VM (API + PostgreSQL) on the same machine"
+  },
+  "expected_records_per_s": 200.0,
+  "achieved_records_per_s_steady": 199.2,
+  "steady_window_s": 480.0,
+  "locust": {
+    "/v1/telemetry": {
+      "requests": 24057.0,
+      "failures": 2776.0,
+      "rps": 36.57541510125062,
+      "p50_ms": 33.0,
+      "p95_ms": 3700.0,
+      "p99_ms": 14000.0,
+      "max_ms": 16584.175709052943,
+      "avg_ms": 728.1485460285498
+    },
+    "Aggregated": {
+      "requests": 24057.0,
+      "failures": 2776.0,
+      "rps": 36.57541510125062,
+      "p50_ms": 33.0,
+      "p95_ms": 3700.0,
+      "p99_ms": 14000.0,
+      "max_ms": 16584.175709052943,
+      "avg_ms": 728.1485460285498
+    }
+  },
+  "client_counters": {
+    "generated": 131699,
+    "records_sent": 149746,
+    "requests": 25878,
+    "stored": 131699,
+    "acknowledged": 131699,
+    "failed_requests": 2778,
+    "shed_or_unavailable_503": 2776,
+    "carts_started": 2000,
+    "pending_at_stop": 0
+  },
+  "reconciliation": {
+    "generated": 131699,
+    "persisted": 131699,
+    "acknowledged": 131699,
+    "acknowledged_not_persisted": 0,
+    "pending_in_carts": 0,
+    "pending_already_persisted": 0,
+    "pending_not_persisted": 0,
+    "rejected": 0,
+    "outside_generated_range": 0,
+    "unaccounted": 0,
+    "carts_with_zero_rows": 0,
+    "complete": true
+  },
+  "postgres": {
+    "rows": 131699,
+    "distinct_identities": 131699,
+    "carts": 2000,
+    "streams_with_gaps": 0,
+    "flags": {},
+    "delta": {
+      "xact_commit": 46497,
+      "xact_rollback": 6,
+      "tup_inserted": 265402,
+      "deadlocks": 0,
+      "blks_read": 4291,
+      "blks_hit": 2954887,
+      "telemetry_bytes": 52805632,
+      "database_bytes": 78405632,
+      "registry_bytes": 25313280
+    }
+  },
+  "resources": {
+    "api_cpu_pct": {
+      "avg": 126.7,
+      "max": 733.5
+    },
+    "db_cpu_pct": {
+      "avg": 29.5,
+      "max": 182.94
+    },
+    "locust_cpu_pct": {
+      "avg": 12.5,
+      "max": 40.4
+    },
+    "locust_rss_mb": {
+      "avg": 58.5,
+      "max": 98.7
+    }
+  }
+}

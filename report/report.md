@@ -20,12 +20,12 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 | 3 | Idempotent ingestion | **Done**: 0 rows stored twice in 10 load runs and 10 failure scenarios | §5, §8 |
 | 4 | Fleet API and specification | **Done**: OpenAPI 3.1, 16 paths (18 operations) | §6, `docs/openapi.json` |
 | 5 | Load test at 2,000 carts, executed | **Done**: 200.2 records/s, p95 670 ms | §7–8 |
-| 6 | ₹ per cart per month at 100 and 2,000 carts | **Done**: ₹123.50 and **₹23.27** | §10 |
+| 6 | ₹ per cart per month at 100 and 2,000 carts | **Done**: ₹152.78 and **₹54.50** | §10 |
 | 7 | Data-residency design | **Done** (designed) | §9 |
-| 8 | Assumptions log | **Done**: A1–A53 | Appendix D |
+| 8 | Assumptions log | **Done**: A1–A55 | Appendix D |
 | 9 | Interface note | **Done** | §11 |
 | 10 | Prioritised cut list | **Done**, including a one-week plan | §12 |
-| 11 | Independent check calculation | **Done**: 14/17 within 20 %; 3 explained | §11, Appendix B |
+| 11 | Independent check calculation | **Done**: 15/18 within 20 %; 3 explained | §11, Appendix B |
 | 12 | AI usage log | **Done** | Appendix F |
 | 13 | Reproducible source and README | **Done**; clean-start check in Appendix E | `README.md` |
 
@@ -35,12 +35,12 @@ sit on top. The production design targets AWS Mumbai, with disaster-recovery cop
 - **This is not exactly-once processing:** the same event may cross the network several times.
 
 **Results:**
-- The ₹60 target is met at 2,000 carts: **₹23.27 per cart** (₹27.46 with GST; pessimistic case ₹41.70).
+- The ₹60 target is met at 2,000 carts in the base case: **₹54.50 per cart** (₹64.30 with GST; pessimistic case ₹81.49). Most of it is the 400-day deduplication registry.
 - **Main weaknesses found:**
   - A mass reconnection of 360,000 buffered records delays live data by minutes.
-  - After a 503, every shed cart retries exactly 5 s later, together, because the retry rule takes
-    `max(Retry-After, jitter)`.
-  - Both are item 2 of the cut list. Throughput and integrity held in every run.
+  - Until the final revision, every cart shed by a 503 retried exactly 5 s later, together
+    (`max(Retry-After, jitter)`). Fixed: jitter is now added on top of Retry-After.
+  - The burst is item 2 of the cut list. Throughput and integrity held in every run.
 
 ## 2. Architecture and design decisions
 
@@ -71,7 +71,7 @@ need.
 | D1 | **679 duplicate rows** on all 40 carts, each byte-identical to the row before it | Looks like retransmission after a lost ack | Idempotent ingestion; `duplicate` vs `conflict` |
 | D2 | **Cart 36 clock jump of +2,230 s** that is not lost data | Still 4,320 samples; the temperature change matches 10 s, not 37 min | Sequence numbers for identity; keep `received_at`; flag the clock |
 | F1 | **Cart 30 step fault:** +34.9 °C in one 10 s step, held for 3 h, then back | The fleet's 99.9th-percentile step is 0.39 °C, and the compressor behaves as if the cabin were cold | `suspect_step` flag. Excursions classed *suspect* vs *credible*. **All 1,079 readings above 8 °C in the dataset come from this fault.** |
-| F2 | **Carts 1 and 37 stuck at 5.00 °C** for 8 h while the compressor cycles | No other cart repeats a value more than 5 times | Stuck-sensor detection. A delivery covering it is `unverifiable`, not `in_range`. |
+| F2 | **Carts 1 and 37 stuck at 5.00 °C** for 8 h while the compressor cycles | No other cart repeats a value more than 5 times | Stuck-sensor detection. A delivery covering it is `quality_suspect`, not `readings_in_range`. |
 | O1–O3 | Short-cycling carts (23, 26, 27), cart 12's drifting cut-out, 19 door events | Within 2–8 °C | Maintenance indicators, separate from cold-chain alerts |
 
 The most dangerous fault is F2, because it hides excursions; F1 invents one. A naive
@@ -116,7 +116,7 @@ are flagged `clock_unset`, `clock_ahead` or `clock_skew`.
 
 **The outbox, measured:**
 - **Sizing:** D = 5 h is 1,800 records, a raw buffer of 361,800 bytes. On disk, the outbox
-  holds **1,905 records in 1.40 MB**, including the WAL, which is capped at 1 MiB.
+  holds **1,905 records in 1.40 MB**, including the WAL, which checkpoints keep near 1 MiB (not a hard cap).
 - **Write path:** a sample is fsynced before it counts as stored.
 - **Upload pacing:**
   - Normal operation: 60 s batches.
@@ -180,12 +180,13 @@ FastAPI with OpenAPI 3.1 (`docs/openapi.json`), 16 paths (18 operations):
   - classification uses 12 h of context, so a window that starts inside cart 30's fault is not
     reported as a credible breach.
 - **Delivery verdict:**
-  - `excursion`: at least one credible excursion;
-  - `unverifiable`: coverage < 90 %, a stuck sensor, missing temperatures or only suspect
-    excursions;
-  - `in_range` otherwise (`no_data` if there are no readings).
-  - On 160 synthetic deliveries over the dataset: 153 `in_range`; 7 `unverifiable` (six over carts
-    1 and 37's flatline, one inside cart 30's fault); 0 `excursion`.
+  - `excursion`: a confirmed, credible excursion;
+  - `quality_suspect`: stuck sensor, only suspect excursions, or unreliable timestamps;
+  - `insufficient_data`: coverage < 90 %, any gap over 5 min, or missing temperatures;
+  - `readings_in_range` otherwise: the available readings were in range, which is not proof for
+    the time between them (`no_data` if there are no readings).
+  - On 160 synthetic deliveries over the dataset: 153 `readings_in_range`; 7 `quality_suspect`
+    (six over carts 1 and 37's flatline, one inside cart 30's fault); 0 `excursion`.
 
 **Dashboard** (React, Vite, Recharts; four screenshots in `docs/screenshots/`):
 - **Views:** fleet, cart and engineering views. The cart charts show temperature with the 2/8 °C
@@ -233,11 +234,12 @@ FastAPI with OpenAPI 3.1 (`docs/openapi.json`), 16 paths (18 operations):
 |---|---|---:|---:|---|---|---|---:|
 | **A** | baseline | 200.0 | 33.3 | 20 / 1,100 / 9,300 | 0 / 19,985 | 125,906 = 125,906 | 0 |
 | **A** | **final** | **200.2** | 34.7 | **22 / 670 / 1,500** | 891\* / 20,840 | 125,964 = 125,964 | 0 |
+| **A** | **submitted code** (`559280b`) | **199.2** | 40.1 | 33 / **3,700 / 14,000** | 2,776\* / 24,057 | 131,699 = 131,699 | 0 |
 | A1x | baseline → final | 193.2 → **199.3** | 190 → 200 | p95 13,000 → **2,800** | 0 → 3,698\* | — | 0 |
 | R | baseline → final | burst peak 3,081 → 2,850 | 41 → 44 | p95 30,000 → 36,000 | 9,662 → 14,768 | 461,549 / 397,023 rows | 0 |
 
 \* Most are immediate 503 sheds. The records stayed in the cart's buffer and were resent; none
-were lost. Across all 9 runs: **no row was stored twice, and no seq gaps.**
+were lost. Across all 10 Stage 9 and final runs: **no row was stored twice, and no seq gaps.**
 
 ![Throughput A](../loadtest/results/plots/throughput_A4s.png){width=72%}
 
@@ -265,13 +267,22 @@ were lost. Across all 9 runs: **no row was stored twice, and no seq gaps.**
      ahead of backlog (cut list #2).
 6. **0 deadlocks in every run.**
 
+**Submitted code, reconciled per identity (run A12041047):** after the registry, retry and
+verdict changes, with a 120 s drain phase. 131,699 records generated = persisted = acknowledged;
+0 still buffered, 0 unaccounted, 0 carts without data. 18,047 resends after 503s were all of
+unstored records. **Latency regressed** (p95 3.7 s, 11.5 % of requests shed, against 670 ms
+before), and the cause is not established: a larger database (3.2 M rows plus a 0.7 GB registry),
+the measured +12 % registry cost per batch, and laptop conditions are candidates. The registry grew
+by **192 B per record** under live ingestion. The burst and 4,000-cart runs were not repeated on
+this code.
+
 **Clean-start rerun (Stage 11):** the README command for Scenario A was run in a fresh copy of
 the repository, with an empty database. It reproduced: 200.0 records/s, p95 74 ms,
 125,793 acked = rows, 0 gaps.
 
-**Retry synchronisation (found reviewing the retry path):** shed carts wait
+**Retry synchronisation (found reviewing the retry path, fixed):** shed carts used to wait
 `max(Retry-After, jitter)`. Early jitter (0–4 s) is always below the fixed 5 s, so carts shed
-together return together. The fix is jitter on top of Retry-After (cut list #2).
+together returned together. Gateway and load client now wait Retry-After plus jitter (tested).
 
 The final configuration is better for steady and unbatched load, and not clearly better for the
 burst. All three configurations' results are reported; none
@@ -356,22 +367,20 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 | PostgreSQL hot data (14 days, 436 B per row measured) | 5.3 GB | 105.5 GB (140 GB provisioned) |
 | Retained 1 year: archive (Parquet) + delivery records | 16 + 10 GB | 315 + 191 GB |
 | **Monthly AWS cost** | **₹12,350** ($132.84) | **₹46,544** ($500.64) |
-| **Per cart per month** (with GST) | **₹123.50** (₹145.73) | **₹23.27** (₹27.46) |
+| **Per cart per month** (with GST) | **₹152.78** (₹180.28) | **₹54.50** (₹64.30) |
 
-**The three biggest drivers at 2,000 carts:**
-1. **RDS Multi-AZ, db.t4g.large: 49 %.** Kept Multi-AZ for durability; a 1-year reservation saves
-   ₹2.4 per cart.
-2. **Internet egress: 9.5 %.** Mostly TLS handshakes, if every upload opens a new connection.
-   Session resumption saves ₹1.6 per cart and also cuts SIM data.
-3. **Fargate API tasks: 8.5 %.** Two tasks is the minimum for one per AZ.
+**The biggest drivers at 2,000 carts:**
+1. **Database storage: 47 %** ($553 of $1,172). It is mostly the 400-day deduplication registry:
+   1.5 TB of identities at a measured 219 B each.
+2. **RDS Multi-AZ db.t4g.large: 21 %.** Kept Multi-AZ for durability.
+3. **Disaster recovery: 17 %.** Hyderabad snapshot copies of the same database.
 
-**Verdict: ₹60 is achievable at 2,000 carts,** with 2.6× margin.
-- The pessimistic combination comes to ₹41.70: non-burstable m7g.large, 4 tasks, 30-day hot
-  window, ₹100/USD, plus GST.
-- The pilot's ₹123.50 is **95 % fixed cost**, which is why linear extrapolation is wrong: scaling
-  the pilot bill ×20 gives ₹2.47 lakh against the modelled ₹46,544. The pilot configuration
-  reaches ₹60 at about 220 carts.
-- **Batching is the real lever:** 10 s uploads would raise the cost to ₹39 per cart even before
+**Verdict: ₹60 is met at 2,000 carts in the base case (₹54.50), with little margin.**
+- With GST it is ₹64.30, and the pessimistic combination is ₹81.49: both above target.
+- Without the registry the model gave ₹23.27. A per-stream high-water mark (cut list) would
+  remove most registry storage while keeping replay protection.
+- The pilot's ₹152.78 is mostly fixed cost, so linear extrapolation from it is wrong.
+- **Batching matters:** 10 s uploads would raise the cost to ₹70.40 per cart even before
   rescaling compute.
 - **Excluded:** SIM, an AWS Support plan, staging (about ₹6 per cart), WAF, GuardDuty and
   engineering time.
@@ -397,7 +406,7 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
   15 min.
 - **Guarantee:** at-least-once with idempotent storage.
 - **Capacity:** measured on a laptop.
-- **Cost, residency and recovery:** ₹23.27 per cart; data in India; RPO 0 per AZ and 24 h per
+- **Cost, residency and recovery:** ₹54.50 per cart; data in India; RPO 0 per AZ and 24 h per
   region.
 
 **Check calculation, S = 7402** (worked by hand; `docs/check_calculation.md`):
@@ -414,14 +423,14 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 | Records/s at 2,000 carts | 200 | 200.2 | +0.1 % |
 | Acked records, run A | 126,000 | 125,906 | −0.1 % |
 | PostgreSQL bytes per v2 row | 389 | 435.7 | +12 % |
-| Cost at 2,000 carts (USD) · per cart (₹) | 490 · 22.8 | 500.6 · 23.27 | +2 % |
+| Cost at 2,000 carts (USD) · per cart (₹) | 1,167 · 54.2 | 1,172.3 · 54.50 | +0.5 % |
 | **Outbox on disk for 1,800 records** | 361,800 | 1,319,751 | **+265 %** |
 | **Outbox payload per record** | 201 | 134.7 | **−33 %** |
 | **Burst drain time (s)** | 117 | 568 | **+386 %** |
 
 **The three discrepancies are explained, not forced to agree:**
-1. **Outbox on disk:** the SQLite WAL is a fixed 1 MiB, about 80 % of the file, independent of
-   record count.
+1. **Outbox on disk:** the SQLite WAL measured 1 MiB, about 80 % of the file, independent of
+   record count (kept near that size by checkpoints, not a hard cap).
 2. **Payload per record:** the demo cart sent v1 records of 134 B; B is a planning figure for a
    record on the wire, and measured that way it comes within 5 %.
 3. **Burst drain time:** the ideal drain assumes peak throughput with no waste. The run had
@@ -449,7 +458,7 @@ Prices come from the **official AWS Price List API**: 36 SKUs, Mumbai and Hydera
 | # | Cut-list item (priority order) | Why |
 |---|---|---|
 | 1 | Device mTLS identity, and `cart_id` must equal the certificate CN | Any client can currently write as any cart |
-| 2 | Overload handling: jitter on top of Retry-After, live-before-backlog admission, backoff cap, smaller drain batches, statement timeout | Minutes of live-data delay in the burst; synchronised retries after a 503 |
+| 2 | Overload handling: live-before-backlog admission, backoff cap, smaller drain batches, statement timeout | Minutes of live-data delay in the burst; synchronised retries after a 503 |
 | 3 | Daily partitions and a verified nightly Parquet archive | 7.5 GB a day of unbounded growth |
 | 4 | Delivery record finaliser with Object Lock | 1-year write-once obligation |
 | 5 | OIDC roles, customer scoping, per-role database users | No authentication today |

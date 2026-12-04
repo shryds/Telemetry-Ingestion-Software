@@ -5,7 +5,7 @@ S = 7402
 The arithmetic below was worked by hand from the brief and from published prices. It does not
 use the code. `scripts/check_calculation.py` then compares each result with the value the code
 computes or a test measured (raw output: `docs/measurements/check_calculation.json`).
-**14 of 17 quantities agree within 20 %.** The three that don't are explained, not adjusted.
+**15 of 18 quantities agree within 20 %.** The three that don't are explained, not adjusted.
 
 ## 1. Personalised parameters
 
@@ -79,21 +79,22 @@ USD, using the prices in `costs/prices.json`, at 730 hours a month:
 | Item | Arithmetic | USD |
 |---|---|---:|
 | RDS db.t4g.large Multi-AZ | 0.334 × 730 | 243.82 |
-| RDS storage | 6.72 GB × 14 days × 1.3 ≈ 122, so 130 GB × 0.262 | 34.06 |
+| RDS storage | Telemetry 6.72 GB × 14 days = 94 GB, plus the event registry 17.28 M × 400 days × 219 B = 1,514 GB; × 1.3 ≈ 2,090, so 2,100 GB × 0.262 | 550.20 |
 | Fargate | 2 tasks × 730 × (1 × 0.02383 + 2 × 0.00261) | 42.41 |
 | ALB + capacity units + trust store | 17.45 + (2,000 / 1,500 LCU) × 0.008 × 730 + 0.0053 × 730 | 29.11 |
 | Public IPv4 | 4 × 0.005 × 730 | 14.60 |
 | Internet egress | 87.6 M requests × (387 + 4,000) B = 384 GB, + 50 GB dashboard, × 0.1093 | 47.47 |
 | CloudWatch Logs | 87.6 M × 309 B = 27.1 GB × 0.67 | 18.14 |
-| DR transfer and storage | (6.72 × 1.2 × 30.42) × 0.086 + (94 + 6 × 8.06) × 0.095 | 34.6 |
+| DR transfer and storage | Daily change (6.72 + 3.78) × 1.2 = 12.6 GB: 12.6 × 30.42 × 0.086 = 33.0, plus snapshots (1,608 + 6 × 12.6) × 0.095 = 160.0 | 193.0 |
 | S3 archive, delivery records, replication | 2.1 + 7.2 + 3.8 | 13.1 |
 | Metrics, alarms, KMS, secrets, DNS | 7.5 + 4 + 0.8 + 0.5 | 12.8 |
-| **Total** | | **≈ 490** |
+| **Total** | | **≈ 1,167** |
 
-- **Per cart:** 490 × 92.97 / 2,000 = **₹22.8**.
-- **100 carts, the same way:** RDS t4g.small 61.32 + storage 5.24 + Fargate 10.60 + ALB
-  21.71 + IPv4 14.60 + egress 2.65 + logs 0.91 + DR ≈ 2 + fixed 12.8 = $131.8. Per cart,
-  131.8 × 92.97 / 100 = **₹122.6**.
+- **Per cart:** 1,167 × 92.97 / 2,000 = **₹54.2**.
+- **100 carts, the same way:** the registry is 864,000 × 400 × 219 B = 76 GB, so storage is
+  (4.7 + 76) × 1.3 → 110 GB × 0.262 = 28.82, and DR ≈ 9.7. RDS t4g.small 61.32 + storage 28.82
+  + Fargate 10.60 + ALB 21.71 + IPv4 14.60 + egress 2.65 + logs 0.91 + DR 9.7 + fixed 12.8 =
+  $163.1. Per cart, 163.1 × 92.97 / 100 = **₹151.6**.
 
 ## 7. CAN bus load (calculated only; nothing to measure against)
 
@@ -129,18 +130,20 @@ USD, using the prices in `costs/prices.json`, at 730 hours a month:
 | Acked records, run A (2,000 carts, 120 s ramp, 600 s steady) | 126,000.0 | 125,906.0 | -0.1% | yes | load test A baseline |
 | PostgreSQL bytes per v2 row incl. indexes | 389.0 | 435.6 | +12.0% | yes | measured, load test A4w |
 | PostgreSQL growth per day, 2,000 carts, GB | 6.7 | 7.5 | +12.4% | yes | costs/cost_model.py |
+| Event registry after 400 days, 2,000 carts, GB | 1,514.0 | 1,513.7 | -0.0% | yes | costs/cost_model.py |
 | Reconnection backlog drain, s (360,000 records at measured peak) | 117.0 | 568.0 | +385.5% | **no** | measured, run R baseline: last backlog record (loadtest/results/comparison.md) |
-| Monthly AWS cost, 2,000 carts, USD | 490.0 | 500.6 | +2.2% | yes | costs/cost_model.py |
-| Cost per cart per month, 2,000 carts, INR | 22.8 | 23.3 | +2.1% | yes | costs/cost_model.py |
-| Cost per cart per month, 100 carts, INR | 122.6 | 123.5 | +0.7% | yes | costs/cost_model.py |
+| Monthly AWS cost, 2,000 carts, USD | 1,167.0 | 1,172.3 | +0.5% | yes | costs/cost_model.py |
+| Cost per cart per month, 2,000 carts, INR | 54.2 | 54.5 | +0.5% | yes | costs/cost_model.py |
+| Cost per cart per month, 100 carts, INR | 151.6 | 152.8 | +0.8% | yes | costs/cost_model.py |
 
 ## Discrepancies explained
 
 1. **Outbox on disk is 3.6× the raw buffer (+265 %).**
    - The raw figure counts only 201 bytes per record. The real file also holds:
-     - the SQLite write-ahead log, which is a **fixed** 1 MiB because it is capped by
-       `journal_size_limit`. That is about 80 % of the total, and it does not grow with the
-       number of records;
+     - the SQLite write-ahead log, measured at 1 MiB. `wal_autocheckpoint=256` and
+       `journal_size_limit` keep it near that size in normal operation, but it is not a hard cap:
+       it can grow while a checkpoint is blocked. That is about 80 % of the total, and it does not
+       grow with the number of records;
      - B-tree pages and per-row metadata.
    - Excluding the WAL, 1,905 records took 316 KB, about 166 bytes each.
    - **Conclusion:** B × records is the right minimum for the *payload*. Gateway flash should be
@@ -160,5 +163,5 @@ USD, using the prices in `costs/prices.json`, at 730 hours a month:
 **Smaller differences:**
 - **Row size, +12 %:** the hand estimate leaves out page headers, free space and the BRIN
   index, and guesses B-tree fill. The model uses the measured 436.
-- **Cost, +2 %:** the hand total omits the RDS backup excess, the archive job, ECR and ALB access
+- **Cost, under +1 %:** the hand total omits the RDS backup excess, the archive job, ECR and ALB access
   logs (about $3.4), and uses the hand-estimated (smaller) row size for storage and DR.

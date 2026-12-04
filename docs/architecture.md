@@ -18,7 +18,7 @@ are in [`costs.md`](costs.md).
   - a nightly job, using the same image, that archives telemetry to S3;
   - no Kafka, Kubernetes, Redis or queues. Stage 9 measured the required 200 records/s at under
     half a core.
-- **Cost:** ₹23 per cart per month at 2,000 carts, ₹124 at the 100-cart pilot (ex-GST). The
+- **Cost:** ₹54.50 per cart per month at 2,000 carts, ₹153 at the 100-cart pilot (ex-GST), most of the increase from the 400-day deduplication registry. The
   ₹60 target is met with margin; see [`costs.md`](costs.md).
 
 ## Diagram

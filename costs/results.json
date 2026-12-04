@@ -38,6 +38,14 @@
       "value": 14,
       "source": "assumption: days kept in PostgreSQL (docs/database.md)"
     },
+    "registry_bytes_per_row": {
+      "value": 219,
+      "source": "measured: event_registry after backfilling 3,181,405 identities, 695,468,032 B incl. primary-key index (docs/database.md)"
+    },
+    "registry_days": {
+      "value": 400,
+      "source": "decision: identities kept 400 days, covering the 1-year archive (docs/database.md)"
+    },
     "db_free_space_factor": {
       "value": 1.3,
       "source": "assumption: provisioned storage = hot data x 1.3 for vacuum and growth"
@@ -134,6 +142,8 @@
         "offline_buffer_bytes_fleet": 36180000,
         "pg_gb_per_day": 0.376704,
         "pg_hot_gb": 5.273856,
+        "registry_gb": 75.6864,
+        "registry_gb_per_day": 0.189216,
         "archive_gb_per_year": 15.768,
         "deliveries_per_month": 24333.333333333336,
         "delivery_records_gb_per_year": 9.568256
@@ -153,7 +163,7 @@
         },
         "Database": {
           "RDS PostgreSQL t4g.small Multi-AZ": 61.32,
-          "RDS gp3 storage Multi-AZ (20 GB)": 5.24,
+          "RDS gp3 storage Multi-AZ (110 GB)": 28.82,
           "RDS backup beyond free allocation": 0.0
         },
         "Archive and delivery records (S3)": {
@@ -162,8 +172,8 @@
           "ALB access logs (90 days)": 0.01944
         },
         "Disaster recovery (Hyderabad ap-south-2)": {
-          "RDS snapshot copy transfer": 1.1824738559999999,
-          "RDS snapshot storage": 0.758681856,
+          "RDS snapshot copy transfer": 1.7764228799999997,
+          "RDS snapshot storage": 8.0783136,
           "S3 replication of archive (transfer + Glacier IR)": 0.19306066666666669
         },
         "Data transfer out": {
@@ -179,19 +189,19 @@
           "Secrets Manager": 0.8
         }
       },
-      "total_usd": 132.84227191888888,
-      "per_cart_inr": 123.503460202991,
-      "per_cart_inr_with_gst": 145.73408303952937,
+      "total_usd": 164.33585268688887,
+      "per_cart_inr": 152.78304224300058,
+      "per_cart_inr_with_gst": 180.28398984674067,
       "sensitivity_per_cart_inr": {
-        "Base case": 123.503460202991,
-        "+ 18 % GST": 145.73408303952937,
-        "USD/INR 100 instead of 92.97": 132.84227191888888,
-        "RDS reserved 1 year, no upfront": 111.287202202991,
-        "Connections reused (keep-alive or TLS resumption): 10 % new": 121.90117580371097,
-        "Log only failures + 1 % of successes": 122.67180414040484,
-        "Archive uncompressed (B = 201 B per record)": 124.33724424400701,
-        "Hot window 30 days instead of 14": 124.035797200367,
-        "Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled)": 139.409594080064
+        "Base case": 152.78304224300058,
+        "+ 18 % GST": 180.28398984674067,
+        "USD/INR 100 instead of 92.97": 164.33585268688887,
+        "RDS reserved 1 year, no upfront": 140.5667842430006,
+        "Connections reused (keep-alive or TLS resumption): 10 % new": 151.1807578437206,
+        "Log only failures + 1 % of successes": 151.95138618041443,
+        "Archive uncompressed (B = 201 B per record)": 153.61682628401658,
+        "Hot window 30 days instead of 14": 155.7511932403766,
+        "Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled)": 168.6891761200736
       },
       "iot_core_messaging_usd": 5.694
     },
@@ -209,6 +219,8 @@
         "offline_buffer_bytes_fleet": 723600000,
         "pg_gb_per_day": 7.53408,
         "pg_hot_gb": 105.47712,
+        "registry_gb": 1513.728,
+        "registry_gb_per_day": 3.78432,
         "archive_gb_per_year": 315.36,
         "deliveries_per_month": 486666.6666666667,
         "delivery_records_gb_per_year": 191.36512
@@ -228,8 +240,8 @@
         },
         "Database": {
           "RDS PostgreSQL t4g.large Multi-AZ": 243.82000000000002,
-          "RDS gp3 storage Multi-AZ (140 GB)": 36.68,
-          "RDS backup beyond free allocation": 2.732522240000001
+          "RDS gp3 storage Multi-AZ (2110 GB)": 552.82,
+          "RDS backup beyond free allocation": 0.0
         },
         "Archive and delivery records (S3)": {
           "Telemetry Parquet: 1 month Standard + 11 months Glacier IR": 2.1024000000000003,
@@ -237,8 +249,8 @@
           "ALB access logs (90 days)": 0.38880000000000003
         },
         "Disaster recovery (Hyderabad ap-south-2)": {
-          "RDS snapshot copy transfer": 23.649477119999997,
-          "RDS snapshot storage": 15.17363712,
+          "RDS snapshot copy transfer": 35.528457599999996,
+          "RDS snapshot storage": 161.566272,
           "S3 replication of archive (transfer + Glacier IR)": 3.8380966666666665
         },
         "Data transfer out": {
@@ -254,22 +266,22 @@
           "Secrets Manager": 0.8
         }
       },
-      "total_usd": 500.63768422888893,
-      "per_cart_inr": 23.272142751379903,
-      "per_cart_inr_with_gst": 27.461128446628287,
+      "total_usd": 1172.316777348889,
+      "per_cart_inr": 54.495145395063105,
+      "per_cart_inr_with_gst": 64.30427156617446,
       "sensitivity_per_cart_inr": {
-        "Base case": 23.272142751379903,
-        "+ 18 % GST": 27.461128446628287,
-        "USD/INR 100 instead of 92.97": 25.031884211444446,
-        "RDS reserved 1 year, no upfront": 20.903546061379895,
-        "Connections reused (keep-alive or TLS resumption): 10 % new": 21.669858352099897,
-        "Log only failures + 1 % of successes": 22.440486688793744,
-        "Archive uncompressed (B = 201 B per record)": 24.1059267923959,
-        "Hot window 30 days instead of 14": 25.6261096524295,
-        "Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled)": 39.1782766284529,
-        "RDS m7g.large (non-burstable) instead of t4g.large": 28.1925800013799,
-        "4 Fargate tasks instead of 2": 25.583051556379903,
-        "Pessimistic combined: m7g.large, 4 tasks, 30-day hot window, USD/INR 100, + GST": 41.703557851744435
+        "Base case": 54.495145395063105,
+        "+ 18 % GST": 64.30427156617446,
+        "USD/INR 100 instead of 92.97": 58.61583886744445,
+        "RDS reserved 1 year, no upfront": 52.1265487050631,
+        "Connections reused (keep-alive or TLS resumption): 10 % new": 52.89286099578311,
+        "Log only failures + 1 % of successes": 53.66348933247694,
+        "Archive uncompressed (B = 201 B per record)": 55.32892943607911,
+        "Hot window 30 days instead of 14": 56.976133592439105,
+        "Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled)": 70.40127927213611,
+        "RDS m7g.large (non-burstable) instead of t4g.large": 59.4155826450631,
+        "4 Fargate tasks instead of 2": 56.8060542000631,
+        "Pessimistic combined: m7g.large, 4 tasks, 30-day hot window, USD/INR 100, + GST": 81.49384315798444
       },
       "iot_core_messaging_usd": 113.88
     }

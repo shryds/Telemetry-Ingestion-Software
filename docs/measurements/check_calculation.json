@@ -106,6 +106,14 @@
       "source": "costs/cost_model.py"
     },
     {
+      "quantity": "Event registry after 400 days, 2,000 carts, GB",
+      "hand": 1514,
+      "code": 1513.728,
+      "diff": -0.0002,
+      "within_20pct": true,
+      "source": "costs/cost_model.py"
+    },
+    {
       "quantity": "Reconnection backlog drain, s (360,000 records at measured peak)",
       "hand": 117,
       "code": 568,
@@ -115,25 +123,25 @@
     },
     {
       "quantity": "Monthly AWS cost, 2,000 carts, USD",
-      "hand": 490,
-      "code": 500.638,
-      "diff": 0.0217,
+      "hand": 1167,
+      "code": 1172.317,
+      "diff": 0.0046,
       "within_20pct": true,
       "source": "costs/cost_model.py"
     },
     {
       "quantity": "Cost per cart per month, 2,000 carts, INR",
-      "hand": 22.8,
-      "code": 23.272,
-      "diff": 0.0207,
+      "hand": 54.2,
+      "code": 54.495,
+      "diff": 0.0054,
       "within_20pct": true,
       "source": "costs/cost_model.py"
     },
     {
       "quantity": "Cost per cart per month, 100 carts, INR",
-      "hand": 122.6,
-      "code": 123.503,
-      "diff": 0.0074,
+      "hand": 151.6,
+      "code": 152.783,
+      "diff": 0.0078,
       "within_20pct": true,
       "source": "costs/cost_model.py"
     }

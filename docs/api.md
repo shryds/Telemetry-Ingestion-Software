@@ -108,16 +108,17 @@ Temperature record verdicts, in priority order:
 
 | Verdict | Meaning |
 |---|---|
-| `excursion` | At least one credible excursion inside the window. `seconds_out_of_range` gives its total length. |
-| `unverifiable` | Coverage < 90 % of expected samples, a stuck sensor, readings without temperature, or only suspect excursions |
-| `in_range` | All of the above checks pass |
+| `excursion` | **Confirmed:** at least one credible excursion inside the window. `seconds_out_of_range` gives its total length. |
+| `quality_suspect` | **Suspected sensor or data problem:** a stuck sensor, only suspect excursions, or unreliable timestamps (`clock_*`, `ts_gap`, `ts_regression` flags) |
+| `insufficient_data` | **Not enough evidence:** coverage < 90 % of expected samples, **any gap longer than 5 min** (`max_gap_s`, window edges included), or readings without temperature |
+| `readings_in_range` | Every available reading is credible and in range, with no gap over 5 min. It is **not proof** that the goods stayed in range between readings. |
 | `no_data` | No readings in the window |
 
 `reasons` lists every problem found, not just the one that decided the verdict.
 
 Verdicts for the 160 synthetic deliveries on the real dataset:
-- **153 `in_range`.**
-- **7 `unverifiable`:**
+- **153 `readings_in_range`.**
+- **7 `quality_suspect`:**
   - `SYN-001-2/3/4` and `SYN-037-2/3/4`: stuck sensors;
   - `SYN-030-2`: inside cart 30's sensor fault.
 - **0 `excursion`.** The dataset contains no credible excursion.

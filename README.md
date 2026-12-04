@@ -144,7 +144,7 @@ Fleet, cart and engineering views; details and verified demo results in
 
 ```bash
 .venv/bin/pip install -r loadtest/requirements.txt
-.venv/bin/python -m loadtest.run --scenario A --carts 2000 --ramp-s 120 --steady-s 600   # 2,000 carts, ~12 min
+.venv/bin/python -m loadtest.run --scenario A --carts 2000 --ramp-s 120 --steady-s 600   # 2,000 carts, ~14 min incl. 2 min drain
 .venv/bin/python -m loadtest.report                                                      # table + plots
 ```
 
@@ -158,8 +158,8 @@ Designed for AWS Mumbai (`ap-south-1`), with backups and archive copies in Hyder
 
 | Fleet | Monthly AWS cost | Per cart per month |
 |---|---:|---:|
-| 100 carts | ₹12,350 | ₹123.50 |
-| 2,000 carts | ₹46,544 | **₹23.27** (target ₹60; ₹27.46 with GST) |
+| 100 carts | ₹15,278 | ₹152.78 |
+| 2,000 carts | ₹1,08,990 | **₹54.50** (target ₹60; ₹64.30 with GST) |
 
 Prices come from the official AWS Price List API, retrieved 2026-12-04, at USD/INR 92.97:
 

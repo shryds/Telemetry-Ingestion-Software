@@ -37,13 +37,13 @@ Measured on-device outbox: 1,905 records occupied 1,396,736 bytes on disk includ
 | Compute | Nightly archive job (Fargate) | 0.29 | ₹27 |
 | Compute | ECR image storage | 0.10 | ₹9 |
 | Database | RDS PostgreSQL t4g.small Multi-AZ | 61.32 | ₹5,701 |
-| Database | RDS gp3 storage Multi-AZ (20 GB) | 5.24 | ₹487 |
+| Database | RDS gp3 storage Multi-AZ (110 GB) | 28.82 | ₹2,679 |
 | Database | RDS backup beyond free allocation | 0.00 | ₹0 |
 | Archive and delivery records (S3) | Telemetry Parquet: 1 month Standard + 11 months Glacier IR | 0.11 | ₹10 |
 | Archive and delivery records (S3) | Delivery records: S3 Standard, Object Lock 1 year | 0.36 | ₹34 |
 | Archive and delivery records (S3) | ALB access logs (90 days) | 0.02 | ₹2 |
-| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot copy transfer | 1.18 | ₹110 |
-| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot storage | 0.76 | ₹71 |
+| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot copy transfer | 1.78 | ₹165 |
+| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot storage | 8.08 | ₹751 |
 | Disaster recovery (Hyderabad ap-south-2) | S3 replication of archive (transfer + Glacier IR) | 0.19 | ₹18 |
 | Data transfer out | Internet egress (24 GB: acks, TLS handshakes, dashboard) | 2.65 | ₹246 |
 | Monitoring and logs | CloudWatch Logs ingestion (1.4 GB) | 0.91 | ₹84 |
@@ -51,31 +51,31 @@ Measured on-device outbox: 1,905 records occupied 1,396,736 bytes on disk includ
 | Monitoring and logs | Custom metrics and alarms | 7.50 | ₹697 |
 | Security | KMS customer-managed keys | 4.00 | ₹372 |
 | Security | Secrets Manager | 0.80 | ₹74 |
-| **Total** | | **132.84** | **₹12,350** |
-| **Per cart** | | **1.328** | **₹123.50** (₹145.73 with GST) |
+| **Total** | | **164.34** | **₹15,278** |
+| **Per cart** | | **1.643** | **₹152.78** (₹180.28 with GST) |
 
 | Group | Share |
 |---|---:|
-| Database | 50% |
-| Ingress and edge | 28% |
-| Compute | 8% |
-| Monitoring and logs | 6% |
-| Security | 4% |
+| Database | 55% |
+| Ingress and edge | 22% |
+| Compute | 7% |
+| Disaster recovery (Hyderabad ap-south-2) | 6% |
+| Monitoring and logs | 5% |
+| Security | 3% |
 | Data transfer out | 2% |
-| Disaster recovery (Hyderabad ap-south-2) | 2% |
 | Archive and delivery records (S3) | 0% |
 
 | Sensitivity | ₹ per cart per month |
 |---|---:|
-| Base case | 123.50 |
-| + 18 % GST | 145.73 |
-| USD/INR 100 instead of 92.97 | 132.84 |
-| RDS reserved 1 year, no upfront | 111.29 |
-| Connections reused (keep-alive or TLS resumption): 10 % new | 121.90 |
-| Log only failures + 1 % of successes | 122.67 |
-| Archive uncompressed (B = 201 B per record) | 124.34 |
-| Hot window 30 days instead of 14 | 124.04 |
-| Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled) | 139.41 |
+| Base case | 152.78 |
+| + 18 % GST | 180.28 |
+| USD/INR 100 instead of 92.97 | 164.34 |
+| RDS reserved 1 year, no upfront | 140.57 |
+| Connections reused (keep-alive or TLS resumption): 10 % new | 151.18 |
+| Log only failures + 1 % of successes | 151.95 |
+| Archive uncompressed (B = 201 B per record) | 153.62 |
+| Hot window 30 days instead of 14 | 155.75 |
+| Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled) | 168.69 |
 
 ## 2,000 carts: monthly cost
 
@@ -90,13 +90,13 @@ Measured on-device outbox: 1,905 records occupied 1,396,736 bytes on disk includ
 | Compute | Nightly archive job (Fargate) | 0.29 | ₹27 |
 | Compute | ECR image storage | 0.10 | ₹9 |
 | Database | RDS PostgreSQL t4g.large Multi-AZ | 243.82 | ₹22,668 |
-| Database | RDS gp3 storage Multi-AZ (140 GB) | 36.68 | ₹3,410 |
-| Database | RDS backup beyond free allocation | 2.73 | ₹254 |
+| Database | RDS gp3 storage Multi-AZ (2110 GB) | 552.82 | ₹51,396 |
+| Database | RDS backup beyond free allocation | 0.00 | ₹0 |
 | Archive and delivery records (S3) | Telemetry Parquet: 1 month Standard + 11 months Glacier IR | 2.10 | ₹195 |
 | Archive and delivery records (S3) | Delivery records: S3 Standard, Object Lock 1 year | 7.22 | ₹671 |
 | Archive and delivery records (S3) | ALB access logs (90 days) | 0.39 | ₹36 |
-| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot copy transfer | 23.65 | ₹2,199 |
-| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot storage | 15.17 | ₹1,411 |
+| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot copy transfer | 35.53 | ₹3,303 |
+| Disaster recovery (Hyderabad ap-south-2) | RDS snapshot storage | 161.57 | ₹15,021 |
 | Disaster recovery (Hyderabad ap-south-2) | S3 replication of archive (transfer + Glacier IR) | 3.84 | ₹357 |
 | Data transfer out | Internet egress (434 GB: acks, TLS handshakes, dashboard) | 47.47 | ₹4,413 |
 | Monitoring and logs | CloudWatch Logs ingestion (27.1 GB) | 18.14 | ₹1,686 |
@@ -104,34 +104,34 @@ Measured on-device outbox: 1,905 records occupied 1,396,736 bytes on disk includ
 | Monitoring and logs | Custom metrics and alarms | 7.50 | ₹697 |
 | Security | KMS customer-managed keys | 4.00 | ₹372 |
 | Security | Secrets Manager | 0.80 | ₹74 |
-| **Total** | | **500.64** | **₹46,544** |
-| **Per cart** | | **0.250** | **₹23.27** (₹27.46 with GST) |
+| **Total** | | **1,172.32** | **₹108,990** |
+| **Per cart** | | **0.586** | **₹54.50** (₹64.30 with GST) |
 
 | Group | Share |
 |---|---:|
-| Database | 57% |
-| Data transfer out | 9% |
-| Ingress and edge | 9% |
-| Compute | 9% |
-| Disaster recovery (Hyderabad ap-south-2) | 9% |
-| Monitoring and logs | 5% |
-| Archive and delivery records (S3) | 2% |
-| Security | 1% |
+| Database | 68% |
+| Disaster recovery (Hyderabad ap-south-2) | 17% |
+| Data transfer out | 4% |
+| Ingress and edge | 4% |
+| Compute | 4% |
+| Monitoring and logs | 2% |
+| Archive and delivery records (S3) | 1% |
+| Security | 0% |
 
 | Sensitivity | ₹ per cart per month |
 |---|---:|
-| Base case | 23.27 |
-| + 18 % GST | 27.46 |
-| USD/INR 100 instead of 92.97 | 25.03 |
-| RDS reserved 1 year, no upfront | 20.90 |
-| Connections reused (keep-alive or TLS resumption): 10 % new | 21.67 |
-| Log only failures + 1 % of successes | 22.44 |
-| Archive uncompressed (B = 201 B per record) | 24.11 |
-| Hot window 30 days instead of 14 | 25.63 |
-| Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled) | 39.18 |
-| RDS m7g.large (non-burstable) instead of t4g.large | 28.19 |
-| 4 Fargate tasks instead of 2 | 25.58 |
-| Pessimistic combined: m7g.large, 4 tasks, 30-day hot window, USD/INR 100, + GST | 41.70 |
+| Base case | 54.50 |
+| + 18 % GST | 64.30 |
+| USD/INR 100 instead of 92.97 | 58.62 |
+| RDS reserved 1 year, no upfront | 52.13 |
+| Connections reused (keep-alive or TLS resumption): 10 % new | 52.89 |
+| Log only failures + 1 % of successes | 53.66 |
+| Archive uncompressed (B = 201 B per record) | 55.33 |
+| Hot window 30 days instead of 14 | 56.98 |
+| Uploads every 10 s instead of 60 s (egress, LCU, logs; compute not rescaled) | 70.40 |
+| RDS m7g.large (non-burstable) instead of t4g.large | 59.42 |
+| 4 Fargate tasks instead of 2 | 56.81 |
+| Pessimistic combined: m7g.large, 4 tasks, 30-day hot window, USD/INR 100, + GST | 81.49 |
 
 ## Alternative: AWS IoT Core instead of ALB
 
@@ -155,6 +155,8 @@ Messaging, rules and connection minutes only, before the compute that would stil
 | `upload_interval_s` | 60 | assumption A41: gateway uploads every 60 s (protocol design) |
 | `archive_bytes_per_record` | 50 | assumption: ~4x the measured v2 figure, because field data is noisier than synthetic data |
 | `hot_days` | 14 | assumption: days kept in PostgreSQL (docs/database.md) |
+| `registry_bytes_per_row` | 219 | measured: event_registry after backfilling 3,181,405 identities, 695,468,032 B incl. primary-key index (docs/database.md) |
+| `registry_days` | 400 | decision: identities kept 400 days, covering the 1-year archive (docs/database.md) |
 | `db_free_space_factor` | 1.3 | assumption: provisioned storage = hot data x 1.3 for vacuum and growth |
 | `pitr_days` | 7 | assumption: RDS automated backup retention |
 | `dr_snapshots` | 7 | assumption: daily snapshots kept in Hyderabad |
