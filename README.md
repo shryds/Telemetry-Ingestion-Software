@@ -11,6 +11,27 @@ ingestion, durable device outbox and simulator, fleet API, dashboard, end-to-end
 load testing, production architecture and cost model, submission package). The AWS production
 design is documented, not deployed. What was verified, and how: [`docs/submission_checklist.md`](docs/submission_checklist.md).
 
+## Reproduce the results from the dataset
+
+One command, from the repository root (needs Docker with Compose v2, Python 3.13 and curl):
+
+```bash
+bash scripts/reproduce.sh               # ~5 min, everything except the load test
+LOADTEST=1 bash scripts/reproduce.sh    # also the 2,000-cart load test (~14 min more)
+```
+
+It works from `dataset/telemetry_7402.csv` and reruns, in order:
+1. the seed check (B = 201, D = 5);
+2. the dataset analysis, which verifies the CSV's SHA-256 and reports whether its output matches the submitted one;
+3. PostgreSQL and the API (`docker compose`);
+4. the backend, simulator and end-to-end test suites;
+5. the dataset replay through the API, with delivery verdicts;
+6. the wire-size measurement against B;
+7. the cost model and the independent check calculation;
+8. with `LOADTEST=1`, the reconciled 2,000-cart load test.
+
+Each step is also documented on its own below.
+
 | Document | Contents |
 |---|---|
 | [`report/report.md`](report/report.md) | Final report (built to PDF, ≤ 12 pages + appendices) |
@@ -196,8 +217,7 @@ model and scripts, and that every submitted file name starts with `7402` and sou
 | `7402_source.zip` | `git archive` of the final commit under `7402_source/`: all source, tests, docs, `docs/openapi.json`, load-test raw results, cost model and results, analysis outputs, scripts and `dataset/telemetry_7402.csv` |
 | `7402_README.md` | This file |
 
-**Reproducing from the archive:** unzip, `cd 7402_source`, then follow this README from
-"Local startup". The archive holds only committed files: the dataset CSV is included (the other
+**Reproducing from the archive:** unzip, `cd 7402_source`, then run `bash scripts/reproduce.sh`. The archive holds only committed files: the dataset CSV is included (the other
 eight per-seed CSVs are not, and are not needed); `.env` is created from `.env.example`;
 `.venv/`, `node_modules/` and `report/build/` are recreated by the commands above.
 Everything rebuilds from the archive except the PDF: `report.build` stops with a message because
@@ -214,7 +234,7 @@ costs/       AWS price fetch, archive-size measurement, cost model (Stage 10)
 report/      final report source and PDF build             (Stage 11)
 analysis/    dataset analysis scripts and outputs        (Stage 2)
 docs/        assumptions log, design notes (AI usage log: local only, Appendix F of the PDF)
-scripts/     seed check, check calculation, submission packaging
+scripts/     reproduce.sh, seed check, check calculation, submission packaging
 dataset/     supplied telemetry; only telemetry_7402.csv is tracked
 ```
 
