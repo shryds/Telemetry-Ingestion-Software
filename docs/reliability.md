@@ -7,7 +7,7 @@ S = 7402
 | Guarantee | Mechanism |
 |---|---|
 | **At-least-once delivery** from gateway to PostgreSQL | Every sample is committed to the SQLite outbox (`synchronous=FULL`) before any upload. It is deleted only after an ack whose `seq` matches. |
-| **Idempotent storage** | The event identity `(cart_id, stream_id, seq)` is the primary key. `INSERT … ON CONFLICT DO NOTHING` plus a payload-hash comparison classifies each retry as `duplicate` or `conflict`. |
+| **Idempotent storage** | The event identity `(cart_id, stream_id, seq)` is the primary key of `event_registry`, written in the same transaction as `telemetry` and kept for 400 days, after hot storage drops the row. `INSERT … ON CONFLICT DO NOTHING` plus a payload-hash comparison classifies each retry as `duplicate` or `conflict`. |
 | **No ack without durability** | A 200 response is built only after `COMMIT` returns. Any database error, including one raised *at* commit, returns 503 with no per-event results. |
 | **Latest state never regresses** | The `carts` upsert only moves forward: same stream with a higher seq, or a different stream with a later device time. |
 

@@ -2,7 +2,10 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Double, Index, Integer, SmallInteger, String, Text, Uuid, func
+from sqlalchemy import (
+    BigInteger, Boolean, CheckConstraint, DateTime, Double, Index, Integer, LargeBinary, SmallInteger, String, Text, Uuid,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -11,8 +14,26 @@ class Base(DeclarativeBase):
     pass
 
 
+class EventRegistry(Base):
+    """Every event identity ever accepted, kept after its telemetry row is archived out of hot storage.
+
+    The primary key is the authority for "stored" vs "duplicate" vs "conflict". It contains no
+    timestamp, so it stays global if telemetry is partitioned by time. Retention: docs/database.md.
+    """
+
+    __tablename__ = "event_registry"
+
+    cart_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    stream_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    seq: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    payload_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    first_received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (CheckConstraint("octet_length(payload_hash) = 32", name="ck_event_registry_hash_len"),)
+
+
 class Telemetry(Base):
-    """One row per accepted event. The primary key is the event identity; retries cannot add rows."""
+    """One row per accepted event. Its primary key repeats the identity as a second safeguard."""
 
     __tablename__ = "telemetry"
 

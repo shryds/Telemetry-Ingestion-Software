@@ -38,5 +38,5 @@ def db():
     """Empty tables before the test; yields the app's engine."""
     from app.db import engine
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE telemetry, carts, ingest_conflicts, deliveries RESTART IDENTITY"))
+        conn.execute(text("TRUNCATE telemetry, event_registry, carts, ingest_conflicts, deliveries RESTART IDENTITY"))
     yield engine

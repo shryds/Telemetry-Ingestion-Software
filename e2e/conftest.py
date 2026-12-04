@@ -117,7 +117,7 @@ def sql(database, api, proxy):
     if api.proc.poll() is not None:
         api.start()
     with psycopg.connect(database, autocommit=True) as conn:
-        conn.execute("TRUNCATE telemetry, carts, ingest_conflicts, deliveries RESTART IDENTITY")
+        conn.execute("TRUNCATE telemetry, event_registry, carts, ingest_conflicts, deliveries RESTART IDENTITY")
         conn.execute("DROP TRIGGER IF EXISTS e2e_commit_fault ON telemetry")
         conn.execute("DROP FUNCTION IF EXISTS e2e_fail()")
         conn.execute("DROP TABLE IF EXISTS e2e_fault")

@@ -3,7 +3,8 @@
 
 Guarantee: a 200 response is sent only after the batch's transaction has committed. Every event
 reported as stored or duplicate is durably in PostgreSQL at that point. Retries are safe because
-the event identity (cart_id, stream_id, seq) is the primary key.
+the event identity (cart_id, stream_id, seq) is the primary key of event_registry, which is written
+in the same transaction as telemetry and keeps identities after their telemetry rows are archived.
 """
 import logging
 import threading
@@ -20,7 +21,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .db import SessionLocal
 from .metrics import ingest_metrics
-from .models import Cart, IngestConflict, Telemetry
+from .models import Cart, EventRegistry, IngestConflict, Telemetry
 from .protocol import (
     SCHEMAS, BatchAck, BatchEnvelope, BatchError, EventResult, EventStatus, ParsedBatch, TelemetryEvent, decode_body,
     pair_flags, parse_batch,
@@ -96,21 +97,27 @@ def store_batch(session: Session, parsed: ParsedBatch) -> list[EventResult]:
 
     if events:
         _flag_against_stored_predecessor(session, events, env.sample_interval_s)
-        # ON CONFLICT DO NOTHING: if another transaction is inserting the same key, Postgres waits
-        # for it to commit or abort, so exactly one request ever stores a given event.
+        # The registry claims identities. ON CONFLICT DO NOTHING waits for any other transaction
+        # inserting the same key to commit or abort, so exactly one request ever claims an event.
         stored = set(session.scalars(
-            insert(Telemetry).values([e.model_dump() for e in events])
+            insert(EventRegistry).values([
+                {"cart_id": e.cart_id, "stream_id": e.stream_id, "seq": e.seq,
+                 "payload_hash": bytes.fromhex(e.payload_hash), "first_received_at": e.received_at} for e in events])
             .on_conflict_do_nothing(index_elements=["cart_id", "stream_id", "seq"])
-            .returning(Telemetry.seq)
+            .returning(EventRegistry.seq)
         ))
+        if stored:
+            # No ON CONFLICT here: a telemetry row without a registry row would be an inconsistency,
+            # and failing (503, rollback) is better than silently choosing one of two payloads.
+            session.execute(insert(Telemetry).values([e.model_dump() for e in events if e.seq in stored]))
         skipped = [e for e in events if e.seq not in stored]
         existing = {}
         if skipped:
-            existing = dict(session.execute(
-                select(Telemetry.seq, Telemetry.payload_hash).where(
-                    Telemetry.cart_id == env.cart_id, Telemetry.stream_id == env.stream_id,
-                    Telemetry.seq.in_([e.seq for e in skipped]))
-            ).all())
+            existing = {seq: h.hex() for seq, h in session.execute(
+                select(EventRegistry.seq, EventRegistry.payload_hash).where(
+                    EventRegistry.cart_id == env.cart_id, EventRegistry.stream_id == env.stream_id,
+                    EventRegistry.seq.in_([e.seq for e in skipped]))
+            ).all()}
         for e in events:
             if e.seq in stored:
                 status = EventStatus.STORED

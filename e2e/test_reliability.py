@@ -13,7 +13,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from e2e.conftest import ROOT, run_gateway, start_gateway
+from e2e.conftest import ROOT, Api, run_gateway, start_gateway
 
 
 def reconcile(sql, cart_id):
@@ -182,6 +182,33 @@ def test_concurrent_http_retries_store_each_event_once(api, sql):
     assert len(results) == 8 and set(stored.values()) == {1}
     assert shed, "8 simultaneous requests exceed the limit of 4 in flight, so some were shed"
     assert_complete(sql, "e2e-conc", 200)
+
+
+def test_duplicates_across_two_api_processes_claim_each_identity_once(api, sql):
+    second = Api(api.env["DATABASE_URL"])
+    second.start()
+    try:
+        body = {"cart_id": "e2e-procs", "stream_id": str(uuid4()), "events": [v1(i) for i in range(1, 301)]}
+        barrier, results = threading.Barrier(8), []
+
+        def send(url):
+            with httpx.Client(timeout=30) as c:
+                barrier.wait()
+                while (r := c.post(f"{url}/v1/telemetry", json=body)).status_code == 503:
+                    time.sleep(0.2)
+                results.append(r.json()["results"])
+
+        threads = [threading.Thread(target=send, args=(u,)) for u in [api.url, second.url] * 4]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    finally:
+        second.stop()
+    stored = [x["seq"] for res in results for x in res if x["status"] == "stored"]
+    assert len(results) == 8 and sorted(stored) == list(range(1, 301))
+    assert_complete(sql, "e2e-procs", 300)
+    assert sql("SELECT count(*) FROM event_registry WHERE cart_id = 'e2e-procs'") == [(300,)]
 
 
 def test_out_of_order_batches_keep_newest_state(api, sql):
