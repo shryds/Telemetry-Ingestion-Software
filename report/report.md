@@ -134,15 +134,35 @@ are flagged `clock_unset`, `clock_ahead` or `clock_skew`.
   twice**, and 0 value mismatches against the source CSV.
 - **Duplicates:** 95 duplicates were acknowledged after the lost acks, exactly as designed.
 
-**Server idempotency:**
-- **One request = one transaction.** Events are inserted with
-  `INSERT … ON CONFLICT DO NOTHING RETURNING`, in `seq` order.
-- **Deadlocks:** ordered inserts take key locks in the same order, so transactions cannot
-  deadlock. With the sort removed, a test deadlocked in 2 of 5 runs.
-- **Concurrent identical requests:** PostgreSQL makes a concurrent identical insert wait for the
-  first transaction, which gives exactly one `stored`.
+**Global deduplication (event registry):** an event's identity is `(cart_id, stream_id, seq)`.
+Every accepted identity is recorded in `event_registry` (primary key on that triple, plus the
+32-byte SHA-256 payload hash and first receipt time). The registry, not the telemetry table, decides
+the outcome. Each request runs in one transaction:
+1. `INSERT … ON CONFLICT DO NOTHING RETURNING` claims the batch's identities in the registry, in
+   `seq` order;
+2. only the claimed events are written to `telemetry`;
+3. unclaimed events are compared with the stored hash: the same hash is `duplicate`, a different
+   one is `conflict`. The first version is kept and the conflict is logged.
 
-**Stage 8 end-to-end suite:** 10 scenarios with real processes:
+The ack is sent only after COMMIT. Any failure rolls back the claims with the rows, so a retry
+gets `stored` and is never wrongly told `duplicate`. Two requests racing for one identity
+serialise on the primary key, so exactly one gets `stored`. Tests cover this within one process
+and across two API processes.
+
+Hot telemetry is kept for 14 days, but registry rows for **400 days** (A55), covering the 1-year
+archive and finalisation. A replay of an event already moved out of hot storage is still answered
+`duplicate` (tested by deleting the telemetry row). After 400 days a replay would be stored again.
+
+Migration 0004 backfilled 3,181,405 existing identities under a table lock and aborts on any
+mismatch. `tools.check_registry` verifies that every telemetry row has a registry entry with the
+same hash.
+
+Measured cost:
+- **Latency:** +11.8 % per new-event batch, and −25.8 % for duplicate resends.
+- **Storage:** 192–219 B per identity, about 1.5 TB at 2,000 carts. That is over half the
+  2,000-cart bill (§10); a per-stream high-water mark is cut list item 12.
+
+**End-to-end suite:** 11 scenarios with real processes:
 
 | Scenario | What it does |
 |---|---|
@@ -152,12 +172,13 @@ are flagged `clock_unset`, `clock_ahead` or `clock_skew`.
 | Commit failure | A trigger that fails at COMMIT; this proves no ack is sent first |
 | Lost acks | Acks dropped after commit |
 | Concurrent retries | 8 identical requests sent at once |
+| Two API processes | The same events sent to two API processes; each identity is claimed once |
 | Out-of-order batches | Batches arrive in a different order from `seq` |
 | Chaos | Mixed failures, then a check of cart-state consistency |
 | Mixed versions | v1 and v2 events in the same stream |
 | Delivery records | Retrieval of delivery records |
 
-All 10 pass. A mutation test (acknowledging before commit) is caught by the commit-failure
+All 11 pass. A mutation test (acknowledging before commit) is caught by the commit-failure
 scenario.
 
 ## 6. Fleet API
