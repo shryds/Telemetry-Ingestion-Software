@@ -1,0 +1,49 @@
+{
+  "S": 7402,
+  "method": "Ingestion cost with and without event_registry, same database, same batches, interleaved.",
+  "batches": 1500,
+  "events_per_batch": 6,
+  "measured_at": "2026-12-04T10:46:36.174804+00:00",
+  "new_events": {
+    "without_registry": {
+      "n": 1500,
+      "mean_ms": 14.739,
+      "p50_ms": 11.899,
+      "p95_ms": 31.636,
+      "p99_ms": 50.37,
+      "batches_per_s_one_connection": 67.8
+    },
+    "with_registry": {
+      "n": 1500,
+      "mean_ms": 16.478,
+      "p50_ms": 13.416,
+      "p95_ms": 35.938,
+      "p99_ms": 47.926,
+      "batches_per_s_one_connection": 60.7
+    },
+    "overhead_mean_pct": 11.8
+  },
+  "duplicate_resend": {
+    "without_registry": {
+      "n": 1500,
+      "mean_ms": 15.377,
+      "p50_ms": 12.446,
+      "p95_ms": 33.888,
+      "p99_ms": 49.869,
+      "batches_per_s_one_connection": 65.0
+    },
+    "with_registry": {
+      "n": 1500,
+      "mean_ms": 11.414,
+      "p50_ms": 9.329,
+      "p95_ms": 26.007,
+      "p99_ms": 36.058,
+      "batches_per_s_one_connection": 87.6
+    },
+    "overhead_mean_pct": -25.8
+  },
+  "relation_bytes_after": {
+    "telemetry": 7241728,
+    "event_registry": 1646592
+  }
+}
