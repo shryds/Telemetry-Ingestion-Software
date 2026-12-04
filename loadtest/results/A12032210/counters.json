@@ -1,0 +1,9 @@
+{
+  "generated": 125948,
+  "records_sent": 125948,
+  "requests": 21828,
+  "stored": 125906,
+  "acknowledged": 125906,
+  "carts_started": 2000,
+  "pending_at_stop": 42
+}

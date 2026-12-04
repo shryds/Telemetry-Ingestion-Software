@@ -1,0 +1,107 @@
+{
+  "S": 7402,
+  "run_id": "R12032252",
+  "scenario": "R",
+  "started_at": "2026-12-03T22:52:39.019594+00:00",
+  "ended_at": "2026-12-03T23:02:44.246159+00:00",
+  "config": {
+    "carts": 2000,
+    "ramp_s": 120,
+    "steady_s": 480,
+    "sample_interval_s": 10,
+    "upload_interval_s": 60,
+    "burst_carts": 200,
+    "burst_backlog_records": 1800,
+    "schema_version": 2,
+    "host": "http://localhost:8000"
+  },
+  "machine": {
+    "cpu": "Apple M1",
+    "cores": 8,
+    "ram_gb": 8.0,
+    "os": "macOS 27.2",
+    "python": "3.13.12",
+    "note": "Locust, Docker Desktop VM (API + PostgreSQL) on the same machine"
+  },
+  "expected_records_per_s": 200.0,
+  "achieved_records_per_s_steady": 453.8,
+  "steady_window_s": 360.0,
+  "locust": {
+    "/v1/telemetry": {
+      "requests": 18769.0,
+      "failures": 9112.0,
+      "rps": 39.087347641140816,
+      "p50_ms": 27000.0,
+      "p95_ms": 30000.0,
+      "p99_ms": 30000.0,
+      "max_ms": 30409.189958008938,
+      "avg_ms": 17514.85126350182
+    },
+    "/v1/telemetry backlog": {
+      "requests": 767.0,
+      "failures": 550.0,
+      "rps": 1.5973144888249244,
+      "p50_ms": 30000.0,
+      "p95_ms": 30000.0,
+      "p99_ms": 30000.0,
+      "max_ms": 30350.03808303736,
+      "avg_ms": 22846.53162326071
+    },
+    "Aggregated": {
+      "requests": 19536.0,
+      "failures": 9662.0,
+      "rps": 40.684662129965744,
+      "p50_ms": 29000.0,
+      "p95_ms": 30000.0,
+      "p99_ms": 30000.0,
+      "max_ms": 30409.189958008938,
+      "avg_ms": 17724.177575742535
+    }
+  },
+  "client_counters": {
+    "generated": 461579,
+    "records_sent": 1042090,
+    "requests": 21105,
+    "stored": 351199,
+    "acknowledged": 461549,
+    "failed_requests": 10392,
+    "duplicate": 110350,
+    "carts_started": 2000,
+    "pending_at_stop": 30
+  },
+  "postgres": {
+    "rows": 461549,
+    "distinct_identities": 461549,
+    "carts": 2000,
+    "streams_with_gaps": 0,
+    "flags": {},
+    "delta": {
+      "xact_commit": 41753,
+      "xact_rollback": 0,
+      "tup_inserted": 463418,
+      "deadlocks": 0,
+      "blks_read": 100760,
+      "blks_hit": 9788799,
+      "telemetry_bytes": 183566336,
+      "database_bytes": 183877632
+    }
+  },
+  "resources": {
+    "api_cpu_pct": {
+      "avg": 82.5,
+      "max": 112.97
+    },
+    "db_cpu_pct": {
+      "avg": 14.6,
+      "max": 64.02
+    },
+    "locust_cpu_pct": {
+      "avg": 15.3,
+      "max": 30.8
+    },
+    "locust_rss_mb": {
+      "avg": 119.5,
+      "max": 288.1
+    }
+  }
+}

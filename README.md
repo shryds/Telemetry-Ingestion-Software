@@ -6,8 +6,9 @@ Ary's Garage software engineering assignment. Cart gateways buffer telemetry in 
 local outbox and upload versioned batches to a FastAPI service backed by PostgreSQL; a fleet
 API and React dashboard sit on top.
 
-Status: **Stages 1–8 complete** (foundation, dataset analysis, telemetry protocol, idempotent
-ingestion, durable device outbox and simulator, fleet API, dashboard, end-to-end reliability tests). Later stages are not yet implemented.
+Status: **Stages 1–9 complete** (foundation, dataset analysis, telemetry protocol, idempotent
+ingestion, durable device outbox and simulator, fleet API, dashboard, end-to-end reliability tests,
+load testing). Later stages are not yet implemented.
 
 ## Personalised parameters
 
@@ -129,6 +130,18 @@ cd frontend && npm install && npm run dev             # http://localhost:5173
 
 Fleet, cart and engineering views; details and verified demo results in
 [`docs/dashboard.md`](docs/dashboard.md).
+
+## Load testing
+
+```bash
+.venv/bin/pip install -r loadtest/requirements.txt
+.venv/bin/python -m loadtest.run --scenario A --carts 2000 --ramp-s 120 --steady-s 600   # 2,000 carts, ~12 min
+.venv/bin/python -m loadtest.run --scenario B --carts 4000 --ramp-s 180 --steady-s 600   # 4,000 carts, ~13 min
+.venv/bin/python -m loadtest.report                                                      # table + plots
+```
+
+Every run is reconciled against PostgreSQL. Results, all configurations tried, bottlenecks and
+limitations: [`docs/loadtest.md`](docs/loadtest.md); raw outputs in `loadtest/results/`.
 
 ## Repository layout
 

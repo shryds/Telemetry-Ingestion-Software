@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences
+POST,/v1/telemetry,CatchResponseError('HTTP 0'),13553
+POST,/v1/telemetry backlog,CatchResponseError('HTTP 0'),1188

@@ -1,0 +1,5 @@
+Method,Name,Error,Occurrences
+POST,/v1/telemetry,CatchResponseError('HTTP 0'),7690
+POST,/v1/telemetry,CatchResponseError('HTTP 503'),6415
+POST,/v1/telemetry backlog,CatchResponseError('HTTP 0'),440
+POST,/v1/telemetry backlog,CatchResponseError('HTTP 503'),223

@@ -44,3 +44,6 @@ S = 7402
 | A38 | 7 | In-process ingestion metrics are acceptable for the prototype. | Production exports to a metrics system (Stage 9/10). | Open |
 | A39 | 8 | SIGKILL of the gateway and API stands in for crashes; power loss relies on SQLite `synchronous=FULL` and was not tested on real flash. | No hardware available. | Open |
 | A40 | 8 | Logs go to stdout as JSON; collection (CloudWatch) is the platform's job. | Twelve-factor; no log shipping in the app. | Fixed |
+| A41 | 9 | Load-test carts send schema v2 records (~290 B JSON) gzipped, every 60 s in 6-record batches (production design). | Matches the protocol; the unbatched variant quantifies the alternative. | Fixed |
+| A42 | 9 | The reconnection burst uses 200 carts (10 %) with 1,800 prefilled records each (D = 5 h). | A district-wide outage; prefilled because a 5 h real wait is impractical. | Open |
+| A43 | 9 | API runs 4 gunicorn/uvicorn workers with at most 4 in-flight ingest requests each; excess gets 503 + Retry-After. | Measured in Stage 9; laptop-specific, to be re-tuned on production instances. | Open |

@@ -1,0 +1,97 @@
+{
+  "S": 7402,
+  "run_id": "B1x4w12040403",
+  "scenario": "B1x4w",
+  "started_at": "2026-12-04T04:03:21.400668+00:00",
+  "ended_at": "2026-12-04T04:11:31.444535+00:00",
+  "config": {
+    "carts": 4000,
+    "ramp_s": 180,
+    "steady_s": 300,
+    "sample_interval_s": 10,
+    "upload_interval_s": 10.0,
+    "burst_carts": 0,
+    "burst_backlog_records": 0,
+    "schema_version": 2,
+    "host": "http://localhost:8000"
+  },
+  "machine": {
+    "cpu": "Apple M1",
+    "cores": 8,
+    "ram_gb": 8.0,
+    "os": "macOS 27.2",
+    "python": "3.13.12",
+    "note": "Locust, Docker Desktop VM (API + PostgreSQL) on the same machine"
+  },
+  "expected_records_per_s": 400.0,
+  "achieved_records_per_s_steady": 395.7,
+  "steady_window_s": 180.0,
+  "locust": {
+    "/v1/telemetry": {
+      "requests": 38734.0,
+      "failures": 26526.0,
+      "rps": 127.42558529859514,
+      "p50_ms": 28000.0,
+      "p95_ms": 32000.0,
+      "p99_ms": 40000.0,
+      "max_ms": 49689.314417075366,
+      "avg_ms": 20499.686965978275
+    },
+    "Aggregated": {
+      "requests": 38734.0,
+      "failures": 26526.0,
+      "rps": 127.42558529859514,
+      "p50_ms": 28000.0,
+      "p95_ms": 32000.0,
+      "p99_ms": 40000.0,
+      "max_ms": 49689.314417075366,
+      "avg_ms": 20499.686965978275
+    }
+  },
+  "client_counters": {
+    "generated": 143319,
+    "records_sent": 302272,
+    "requests": 64493,
+    "stored": 62626,
+    "acknowledged": 81392,
+    "failed_requests": 28845,
+    "duplicate": 18766,
+    "carts_started": 4000,
+    "pending_at_stop": 61927
+  },
+  "postgres": {
+    "rows": 116267,
+    "distinct_identities": 116267,
+    "carts": 4000,
+    "streams_with_gaps": 0,
+    "flags": {},
+    "delta": {
+      "xact_commit": 95802,
+      "xact_rollback": 0,
+      "tup_inserted": 119992,
+      "deadlocks": 0,
+      "blks_read": 24548,
+      "blks_hit": 6246735,
+      "telemetry_bytes": 62111744,
+      "database_bytes": 64249856
+    }
+  },
+  "resources": {
+    "api_cpu_pct": {
+      "avg": 369.8,
+      "max": 768.33
+    },
+    "db_cpu_pct": {
+      "avg": 147.9,
+      "max": 1746.82
+    },
+    "locust_cpu_pct": {
+      "avg": 58.4,
+      "max": 91.0
+    },
+    "locust_rss_mb": {
+      "avg": 148.5,
+      "max": 253.8
+    }
+  }
+}
