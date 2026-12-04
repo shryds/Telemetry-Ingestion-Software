@@ -52,7 +52,7 @@
             "description": "Unprocessable Content"
           },
           "503": {
-            "description": "Storage unavailable; nothing stored, retry"
+            "description": "Storage unavailable or server overloaded; nothing stored, retry after Retry-After"
           }
         }
       }

@@ -21,6 +21,8 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cart}:${POSTGRES_PASSWORD:-cart_dev_only}@db:5432/${POSTGRES_DB:-cartdb}
+      # One worker saturated one core at ~190 req/s in the Stage 9 baseline (docs/loadtest.md).
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
     ports:
       - "8000:8000"
     depends_on:

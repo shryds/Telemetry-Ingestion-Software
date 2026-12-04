@@ -79,6 +79,7 @@ even when the commit failed. The test then failed (`200 != 503`). The original c
 | Device clock wrong | The reading is stored and flagged (`clock_*`, `ts_gap`, `ts_regression`). Connectivity uses server time. | Delivery windows use device time, so a large clock error misplaces readings. The cart should sync time on every ack. |
 | Stuck or faulty sensor | Flagged, excursions marked `suspect`, records `unverifiable`. | Detection is heuristic (5 °C step, 30 identical samples). |
 | Database down | 503, gateways back off with jitter and keep buffering. | A single PostgreSQL instance. Production uses Multi-AZ (Stage 10). |
+| Ingest overload | More than 4 requests in flight per API process: an immediate 503 with `Retry-After: 5`, nothing stored. Gateways keep the events and come back later (`docs/loadtest.md`). | No priority: a backlog batch and a live reading are shed alike. |
 | API crash mid-request | The transaction is rolled back by PostgreSQL. The gateway sees a network error and retries. | None for data. In-process metrics reset. |
 | Poison event (invalid) | `invalid`: final, moved to the gateway's dead-letter table, other events still stored. | The dead-letter table isn't uploaded for diagnosis yet. |
 | Same seq, different payload | `conflict`: the first version is kept, the second is audited in `ingest_conflicts`. | Needs an alert. It means a gateway bug or a reused identity. |

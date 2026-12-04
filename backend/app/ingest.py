@@ -6,6 +6,7 @@ reported as stored or duplicate is durably in PostgreSQL at that point. Retries 
 the event identity (cart_id, stream_id, seq) is the primary key.
 """
 import logging
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -16,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .db import SessionLocal
 from .metrics import ingest_metrics
 from .models import Cart, IngestConflict, Telemetry
@@ -25,6 +27,10 @@ from .protocol import (
 
 log = logging.getLogger(__name__)
 router = APIRouter()
+# Per-process admission limit. Past it, a request is refused at once with 503 + Retry-After instead
+# of queueing: in the Stage 9 burst test, queueing pushed every request past the gateways' 30 s
+# timeout, and the timed-out batches (already committed) were resent as duplicates, adding load.
+_inflight = threading.BoundedSemaphore(settings.ingest_max_inflight)
 
 LATEST_COLUMNS = ("latest_stream_id", "latest_seq", "latest_device_ts", "latest_received_at",
                   "cabin_temp_c", "door_open", "compressor_on", "soc_pct", "latest_flags")
@@ -138,10 +144,22 @@ def get_session():
 
 
 @router.post("/v1/telemetry", response_model=BatchAck, response_model_exclude_none=True,
-             responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {"description": "Storage unavailable; nothing stored, retry"}})
+             responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {"description": "Storage unavailable or server overloaded; nothing stored, retry after Retry-After"}})
 def ingest(body: bytes = Depends(_raw_body), content_encoding: str | None = Header(None),
            session: Session = Depends(get_session)):
     started = time.perf_counter()
+    if not _inflight.acquire(blocking=False):
+        ingest_metrics.record(503, started, shed=True)
+        log.info("ingest shed", extra={"status": 503, "ms": _ms(started)})
+        return JSONResponse({"detail": "overloaded, nothing stored, retry later"}, status_code=503,
+                            headers={"Retry-After": "5"})
+    try:
+        return _ingest(body, content_encoding, session, started)
+    finally:
+        _inflight.release()
+
+
+def _ingest(body: bytes, content_encoding: str | None, session: Session, started: float):
     received_at = datetime.now(timezone.utc)
     try:
         parsed = parse_batch(decode_body(body, content_encoding), received_at)

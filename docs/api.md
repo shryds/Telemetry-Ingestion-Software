@@ -132,7 +132,7 @@ FastAPI's standard error shape: `{"detail": "..."}`. For 422 errors, `detail` is
 | 404 | Unknown cart or delivery; cart with no telemetry (`/latest`) |
 | 409 | Duplicate delivery reference; closing an already closed delivery |
 | 422 | Parameter or body validation, e.g. `limit=0`, non-ISO timestamp, `ended_at` before `started_at` |
-| 503 | Database unavailable (`/ready`, ingestion) |
+| 503 | Database unavailable (`/ready`, ingestion), or ingestion overloaded: more than `INGEST_MAX_INFLIGHT` (4) requests in flight in this API process. Nothing is stored; retry after `Retry-After`. |
 
 ## Examples
 

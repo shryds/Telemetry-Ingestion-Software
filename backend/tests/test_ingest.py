@@ -293,3 +293,16 @@ def test_metrics_count_responses_and_event_statuses(db, stream):
             delta("events_by_status", "invalid")) == (2, 1, 1)
     assert after["latency_ms"]["p50"] is not None
     assert sum(m["events"] for m in after["stored_per_minute"]) == 2
+
+
+def test_overload_is_shed_with_503_and_nothing_stored(db, stream, monkeypatch):
+    monkeypatch.setattr(ingest, "_inflight", threading.BoundedSemaphore(1))
+    ingest._inflight.acquire()  # another request holds the only slot
+    try:
+        r = post(envelope([ev(1)], stream))
+    finally:
+        ingest._inflight.release()
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5" and "results" not in r.json()
+    assert count(db) == 0
+    assert statuses(post(envelope([ev(1)], stream))) == ["stored"], "admitted again once a slot is free"
+    assert client.get("/v1/ingest/metrics").json()["shed_503"] >= 1

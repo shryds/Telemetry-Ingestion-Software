@@ -158,10 +158,16 @@ def test_concurrent_http_retries_store_each_event_once(api, sql):
     body = {"cart_id": "e2e-conc", "stream_id": str(uuid4()), "events": [v1(i) for i in range(1, 201)]}
     barrier, results = threading.Barrier(8), []
 
+    shed = []
+
     def send():
         with httpx.Client(timeout=30) as c:
             barrier.wait()
-            results.append(c.post(f"{api.url}/v1/telemetry", json=body).json()["results"])
+            # Past the per-process admission limit a request is shed with 503; retry like a gateway.
+            while (r := c.post(f"{api.url}/v1/telemetry", json=body)).status_code == 503:
+                shed.append(r.headers["Retry-After"])
+                time.sleep(0.2)
+            results.append(r.json()["results"])
 
     threads = [threading.Thread(target=send) for _ in range(8)]
     for t in threads:
@@ -174,6 +180,7 @@ def test_concurrent_http_retries_store_each_event_once(api, sql):
             assert x["status"] in ("stored", "duplicate")
             stored[x["seq"]] = stored.get(x["seq"], 0) + (x["status"] == "stored")
     assert len(results) == 8 and set(stored.values()) == {1}
+    assert shed, "8 simultaneous requests exceed the limit of 4 in flight, so some were shed"
     assert_complete(sql, "e2e-conc", 200)
 
 
